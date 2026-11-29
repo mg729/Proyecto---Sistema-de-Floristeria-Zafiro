@@ -3,7 +3,12 @@
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
-// Colocar los use de los controladores
+//Http > Controllers > Admin
+use App\Http\Controllers\Admin\CategoriaInsumoController;
+use App\Http\Controllers\Admin\InsumoController;
+use App\Http\Controllers\Admin\InventarioController;
+use App\Http\Controllers\Admin\UnidadMedidaController;
+
 
 // Queda comentado, no quiero eliminarlo. Por si es necesario
 /*
@@ -21,7 +26,7 @@ Route::get('/', function () {
  */
 // I5 - Inventario (administracion)
 Route::prefix('admin')->name('admin.')
-    //->middleware(['auth', 'rol:admin'])
+    ->middleware(['auth', 'rol:admin'])
     ->group(function () {
         // Por ahora son vistas. Despues se cambian por sus controladores
         Route::view('/insumos', 'taller.insumos.index')->name('insumos.index');
@@ -30,17 +35,18 @@ Route::prefix('admin')->name('admin.')
 
 // I5 - Taller
 Route::prefix('taller')->name('taller.')
-    //->middleware(['auth', 'rol:admin,florista'])
+    ->middleware(['auth', 'rol:admin,florista'])
     ->group(function () {
         Route::view('/tablero', 'taller.tablero.index')->name('tablero');
     });
 
 // I5 - Repartidor
 Route::prefix('repartidor')->name('repartidor.')
-    //->middleware(['auth', 'rol:admin,repartidor'])
+    ->middleware(['auth', 'rol:admin,repartidor'])
     ->group(function () {
         Route::view('/', 'taller.repartidor.index')->name('panel');
     });
+/** ==== Fin Integrante 5 ==== */
 
 // acceso solo para quien no ha iniciado sesion
 Route::middleware('guest')->group(function () {
