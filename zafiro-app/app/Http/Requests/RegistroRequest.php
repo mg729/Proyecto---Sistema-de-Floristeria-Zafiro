@@ -6,6 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class RegistroRequest extends FormRequest
 {
+    protected $errorBag = 'registro';
+
     public function authorize(): bool
     {
         return true;
@@ -17,7 +19,7 @@ class RegistroRequest extends FormRequest
             'nombre' => ['required', 'string', 'max:80'],
             'apellido' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'telefono' => ['nullable', 'regex:/^[2389][0-9]{7}$/'],
+            'telefono' => ['required', 'regex:/^[2389][0-9]{7}$/'],
             'password' => ['required', 'string', 'min:8', 'regex:/[A-Za-z]/', 'regex:/[0-9]/', 'confirmed'],
         ];
     }
@@ -33,6 +35,7 @@ class RegistroRequest extends FormRequest
             'email.email' => 'El correo no tiene un formato válido.',
             'email.max' => 'El correo no puede pasar de 150 caracteres.',
             'email.unique' => 'Ya existe una cuenta con este correo.',
+            'telefono.required' => 'Escribe tu teléfono para coordinar las entregas.',
             'telefono.regex' => 'El teléfono debe tener 8 dígitos y empezar con 2, 3, 8 o 9.',
             'password.required' => 'Escribe una contraseña.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
