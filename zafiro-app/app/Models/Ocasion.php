@@ -17,4 +17,17 @@ class Ocasion extends Model
                     'orden',
                     'activo',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'es_temporada' => 'boolean',
+            'activo' => 'boolean',
+        ];
+    }
+
+    public function arreglos()
+    {
+        return $this->belongsToMany(Arreglo::class, 'arreglo_ocasion', 'ocasion_id', 'arreglo_id');
+    }
 }
