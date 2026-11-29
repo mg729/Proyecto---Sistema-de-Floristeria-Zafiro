@@ -4,8 +4,8 @@ use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
-});
+    return view('pages.inicio');
+})->name('inicio');
 
 // acceso solo para quien no ha iniciado sesion
 Route::middleware('guest')->group(function () {
@@ -18,3 +18,11 @@ Route::middleware('guest')->group(function () {
 Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->middleware('throttle:30,1')->name('correo.disponible');
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+Route::get('/catalogo', function () {
+    return view('pages.catalogo');
+})->name('catalogo');
+
+Route::get('/panel', function () {
+    return view('panel.dashboard');
+})->name('panel.dashboard');
