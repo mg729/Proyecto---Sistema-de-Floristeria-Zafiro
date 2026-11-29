@@ -86,4 +86,9 @@ class Insumo extends Model
     {
         return $this->hasMany(DetalleCompra::class, 'insumo_id');
     }
+
+    public function recetaItems()
+    {
+        return $this->hasMany(RecetaItem::class, 'insumo_id');
+    }
 }

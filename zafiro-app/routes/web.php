@@ -22,7 +22,6 @@ Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->m
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-
 Route::get('/catalogo', function () {
     return view('pages.catalogo');
 })->name('catalogo');
@@ -30,7 +29,6 @@ Route::get('/catalogo', function () {
 Route::get('/panel', function () {
     return view('panel.dashboard');
 })->name('panel.dashboard');
-
 
 Route::prefix('admin')
     ->name('admin.')
@@ -56,6 +54,5 @@ Route::prefix('cuenta')
         Route::resource('fechas-especiales', FechaEspecialController::class)
             ->parameters(['fechas-especiales' => 'fecha'])->except(['create', 'show', 'edit']);
     });
-
 
 Route::view('/creador', 'creador.index')->name('creador');

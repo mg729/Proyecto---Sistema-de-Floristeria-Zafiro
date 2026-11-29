@@ -17,7 +17,6 @@ class RecetaItemSeeder extends Seeder
      */
     public function run(): void
     {
-        /*
         $categorias = CategoriaInsumo::all()->keyBy('slug');
 
         $bases = Insumo::where('categoria_insumo_id', $categorias->get('bases')?->id)->orderBy('id')->get();
@@ -30,59 +29,57 @@ class RecetaItemSeeder extends Seeder
             return;
         }
 
-        $variantes = VarianteArreglo::with(['arreglo', 'tamano'])->orderBy('id')->get();
+        $variantes = VarianteArreglo::with('tamano')->orderBy('id')->get();
 
-        foreach ($variantes as $indexVariante => $variante) {
+        foreach ($variantes as $idxVariante => $variante) {
             RecetaItem::where('variante_arreglo_id', $variante->id)->delete();
 
-            $factorTamano = match (strtolower($variante->tamano->nombre ?? '')) {
-                'premium' => 1.35,
-                'deluxe' => 1.75,
+            $nombreTamano = mb_strtolower($variante->tamano->nombre ?? '');
+            $factor = match (true) {
+                str_contains($nombreTamano, 'deluxe') => 1.75,
+                str_contains($nombreTamano, 'premium') => 1.35,
                 default => 1.00,
             };
 
-            // 1. Base obligatoria (buscada por categoría 'bases')
-            $base = $bases[$indexVariante % $bases->count()];
-            RecetaItem::create([
-                'variante_arreglo_id' => $variante->id,
-                'insumo_id' => $base->id,
-                'cantidad' => 1,
-            ]);
+            $usados = [];
 
-            // 2. Dos tipos de flores por variante, escalando cantidad con el tamaño
-            $florPrincipal = $flores[$indexVariante % $flores->count()];
-            $florSecundaria = $flores[($indexVariante + 3) % $flores->count()];
+            // 1. Base obligatoria
+            $base = $bases[$idxVariante % $bases->count()];
+            $this->agregarItem($variante->id, $base->id, 1, $usados);
 
-            RecetaItem::create([
-                'variante_arreglo_id' => $variante->id,
-                'insumo_id' => $florPrincipal->id,
-                'cantidad' => max(1, (int) round(6 * $factorTamano)),
-            ]);
+            // 2. Dos flores distintas
+            $flor1 = $flores[$idxVariante % $flores->count()];
+            $this->agregarItem($variante->id, $flor1->id, max(1, round(6 * $factor, 2)), $usados);
 
-            RecetaItem::create([
-                'variante_arreglo_id' => $variante->id,
-                'insumo_id' => $florSecundaria->id,
-                'cantidad' => max(1, (int) round(4 * $factorTamano)),
-            ]);
+            if ($flores->count() > 1) {
+                $flor2 = $flores[($idxVariante + 1) % $flores->count()];
+                $this->agregarItem($variante->id, $flor2->id, max(1, round(4 * $factor, 2)), $usados);
+            }
 
-            // 3. Follaje por variante
-            $follaje = $follajes[$indexVariante % $follajes->count()];
-            RecetaItem::create([
-                'variante_arreglo_id' => $variante->id,
-                'insumo_id' => $follaje->id,
-                'cantidad' => max(1, (int) round(3 * $factorTamano)),
-            ]);
+            // 3. Follaje
+            $follaje = $follajes[$idxVariante % $follajes->count()];
+            $this->agregarItem($variante->id, $follaje->id, max(1, round(3 * $factor, 2)), $usados);
 
-            // 4. Complemento en variantes intermedias/altas
-            if ($complementos->isNotEmpty() && ($indexVariante % 2 === 1)) {
-                $complemento = $complementos[$indexVariante % $complementos->count()];
-                RecetaItem::create([
-                    'variante_arreglo_id' => $variante->id,
-                    'insumo_id' => $complemento->id,
-                    'cantidad' => max(1, (int) round(1 * $factorTamano)),
-                ]);
+            // 4. Complemento en variantes alternas
+            if ($complementos->isNotEmpty() && ($idxVariante % 2 === 1)) {
+                $complemento = $complementos[$idxVariante % $complementos->count()];
+                $this->agregarItem($variante->id, $complemento->id, max(1, round(1 * $factor, 2)), $usados);
             }
         }
-            */
+    }
+
+    private function agregarItem(int $varianteId, int $insumoId, float $cantidad, array &$usados): void
+    {
+        if (in_array($insumoId, $usados, true)) {
+            return;
+        }
+
+        $usados[] = $insumoId;
+
+        RecetaItem::create([
+            'variante_arreglo_id' => $varianteId,
+            'insumo_id' => $insumoId,
+            'cantidad' => $cantidad,
+        ]);
     }
 }
