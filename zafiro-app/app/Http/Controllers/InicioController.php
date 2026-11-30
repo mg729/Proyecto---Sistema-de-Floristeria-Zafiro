@@ -64,7 +64,7 @@ class InicioController extends Controller
                     'etiqueta' => 'Ocasión',
                     'titulo' => $ocasion->nombre,
                     'descripcion' => $ocasion->descripcion ?: 'Arreglos pensados para esta ocasión especial.',
-                    'imagen' => $imagen ? asset('storage/' . $imagen->ruta) : null,
+                    'imagen' => $imagen ? asset($imagen->ruta) : null,
                     'url' => route('catalogo'),
                 ];
             })
@@ -93,7 +93,7 @@ class InicioController extends Controller
                     'etiqueta' => $ocasion->nombre,
                     'titulo' => $arreglo->nombre,
                     'descripcion' => $detalle,
-                    'imagen' => $imagen ? asset('storage/' . $imagen->ruta) : null,
+                    'imagen' => $imagen ? asset($imagen->ruta) : null,
                     'url' => route('catalogo'),
                 ];
             })

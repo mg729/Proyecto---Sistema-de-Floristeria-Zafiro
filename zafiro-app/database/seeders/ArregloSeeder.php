@@ -7,7 +7,6 @@ use App\Models\FormatoArreglo;
 use App\Models\Ocasion;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ArregloSeeder extends Seeder
@@ -77,6 +76,9 @@ class ArregloSeeder extends Seeder
 
     private function sembrarImagenes(Arreglo $arreglo, array $imagenes, string $dirImagenes): void
     {
+        $destinoDir = storage_path('arreglos');
+        File::ensureDirectoryExists($destinoDir);
+
         $imagenesAnteriores = $arreglo->imagenes()->pluck('ruta')->all();
 
         foreach ($imagenes as $orden => $nombreArchivo) {
@@ -86,8 +88,9 @@ class ArregloSeeder extends Seeder
             }
 
             $ext = strtolower(pathinfo($nombreArchivo, PATHINFO_EXTENSION)) ?: 'jpg';
-            $ruta = 'arreglos/' . Str::slug($arreglo->nombre) . '-' . ($orden + 1) . '.' . $ext;
-            Storage::disk('public')->put($ruta, File::get($origen));
+            $nombreDestino = Str::slug($arreglo->nombre) . '-' . ($orden + 1) . '.' . $ext;
+            $ruta = 'arreglos/' . $nombreDestino;
+            File::copy($origen, $destinoDir . DIRECTORY_SEPARATOR . $nombreDestino);
 
             $arreglo->imagenes()->updateOrCreate(
                 ['arreglo_id' => $arreglo->id, 'orden' => $orden + 1],
@@ -102,8 +105,11 @@ class ArregloSeeder extends Seeder
         $arreglo->imagenes()->whereNotIn('ruta', $rutasNuevas)->delete();
 
         foreach (array_diff($imagenesAnteriores, $rutasNuevas) as $rutaVieja) {
-            if (Str::startsWith($rutaVieja, 'arreglos/') && Storage::disk('public')->exists($rutaVieja)) {
-                Storage::disk('public')->delete($rutaVieja);
+            if (Str::startsWith($rutaVieja, 'arreglos/')) {
+                $archivoViejo = storage_path($rutaVieja);
+                if (File::exists($archivoViejo)) {
+                    File::delete($archivoViejo);
+                }
             }
         }
     }

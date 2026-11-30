@@ -39,7 +39,7 @@ $banners = [
                 <div class="carousel-inner zf-banner-carrusel">
                     @foreach ($banners as $banner)
                     <div class="carousel-item {{ $loop->first ? 'active' : '' }}">
-                        <img class="d-block w-100 zf-banner-imagen" src="{{ asset('storage/banners/' . $banner['archivo']) }}" alt="{{ $banner['titulo'] }}">
+                        <img class="d-block w-100 zf-banner-imagen" src="{{ asset('img/banners/' . $banner['archivo']) }}" alt="{{ $banner['titulo'] }}">
                     </div>
                     @endforeach
                 </div>
@@ -117,7 +117,7 @@ $banners = [
                     :formato="$arreglo->formato?->nombre"
                     :precio="number_format((float) $precioMinimo, 2, '.', ',')"
                     :variante="$arreglo->slug" Vista de demostración
-                    :imagen="$imagen ? asset('storage/' . $imagen->ruta) : null"
+                    :imagen="$imagen ? asset($imagen->ruta) : null"
                     :ruta="route('catalogo')" />
             </div>
             @empty

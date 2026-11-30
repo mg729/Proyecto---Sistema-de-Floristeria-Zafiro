@@ -81,7 +81,7 @@
                                     :formato="$arreglo->formato?->nombre"
                                     :precio="number_format((float) $precioMinimo, 2, '.', ',')"
                                     :variante="$arreglo->slug"
-                                    :imagen="$imagen ? asset('storage/' . $imagen->ruta) : null"
+                                    :imagen="$imagen ? asset($imagen->ruta) : null"
                                 />
                             </div>
                         @empty
