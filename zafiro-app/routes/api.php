@@ -10,6 +10,13 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
+
+//  I5 - Inventario
+Route::prefix('inventario')->middleware(['auth:sanctum', 'rol:admin'])->group(function () {
+    // !Descomentar cuando este listo el archivo InventarioController
+    // Route::get('/alertas', [InventarioController::class, 'alertas']);
+});
+
 Route::get('/promociones/vigentes', [PromocionController::class, 'vigentes'])->middleware('throttle:60,1');
 Route::get('/creador/catalogo', [CreadorController::class, 'catalogo'])->middleware('throttle:60,1');
 
