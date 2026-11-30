@@ -141,4 +141,12 @@
     });
 
     aplicarPreferenciaJardin();
+
+    if (jardin) {
+        jardin.classList.add('zf-jardin-frente');
+        window.setTimeout(() => {
+            jardin.classList.remove('zf-jardin-frente');
+            jardin.classList.add('zf-jardin-oculto');
+        }, 12000);
+    }
 })();

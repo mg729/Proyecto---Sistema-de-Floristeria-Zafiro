@@ -50,11 +50,22 @@
                             @if ($esPersonalTienda)
                                 <li class="nav-item"><a class="nav-link" href="{{ route('panel.dashboard') }}">Panel</a></li>
                             @endif
-                            @if (Route::has('perfil'))
-                                <li class="nav-item"><a class="nav-link" href="{{ route('perfil') }}">Mi cuenta</a></li>
-                            @endif
-                            <li class="nav-item">
-                                <span class="nav-link disabled">{{ $usuarioAutenticado?->nombre ?? $usuarioAutenticado?->name ?? $usuarioAutenticado?->email }}</span>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    {{ $usuarioAutenticado?->nombre ?? $usuarioAutenticado?->name ?? $usuarioAutenticado?->email }}
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end zf-dropdown-usuario">
+                                    @if (Route::has('perfil'))
+                                        <li><a class="dropdown-item" href="{{ route('perfil') }}">Mi cuenta</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                    @endif
+                                    <li>
+                                        <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                            @csrf
+                                            <button type="submit" class="dropdown-item text-danger">Cerrar sesión</button>
+                                        </form>
+                                    </li>
+                                </ul>
                             </li>
                         @endguest
 

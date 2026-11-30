@@ -110,7 +110,7 @@ a {
 
 .zf-hero {
     background: var(--zf-degradado-suave);
-    min-height: 78vh;
+    min-height: clamp(22rem, 52vh, 32rem);
     overflow: hidden;
     position: relative;
 }
@@ -138,6 +138,74 @@ a {
 .zf-hero .lead {
     color: #4b3b3f;
     max-width: 36rem;
+}
+
+.zf-banner-carrusel {
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.zf-banner-carrusel,
+.zf-banner-carrusel .carousel-item,
+.zf-banner-imagen {
+    height: clamp(22rem, 52vh, 32rem);
+    object-fit: cover;
+}
+
+.zf-banner-carrusel .carousel-item {
+    overflow: hidden;
+}
+
+.zf-banner-imagen {
+    border-radius: 5px;
+}
+
+.zf-banner-capa {
+    background: linear-gradient(90deg, rgba(24, 24, 24, 0.88) 0%, rgba(24, 24, 24, 0.68) 45%, rgba(128, 0, 32, 0.28) 100%);
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: 1;
+}
+
+.zf-banner-contenido {
+    position: relative;
+    z-index: 2;
+}
+
+.zf-hero .zf-banner-contenido .display-4 {
+    color: var(--zf-ivory);
+    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.75);
+}
+
+.zf-banner-contenido .lead {
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.zf-banner-contenido .zf-etiqueta {
+    background-color: rgba(255, 248, 246, 0.92);
+}
+
+.zf-banner-contenido .zf-boton-secundario {
+    border-color: var(--zf-ivory);
+    color: var(--zf-ivory);
+}
+
+.zf-banner-contenido .zf-boton-secundario:hover {
+    background-color: var(--zf-ivory);
+    color: var(--zf-burgundy);
+}
+
+.zf-banner-control,
+.zf-banner-indicadores {
+    z-index: 3;
+}
+
+@media (max-width: 991.98px) {
+    .zf-banner-capa {
+        background: linear-gradient(180deg, rgba(24, 24, 24, 0.86) 0%, rgba(24, 24, 24, 0.62) 100%);
+    }
 }
 
 .zf-seccion {
@@ -359,8 +427,18 @@ a {
     overflow: hidden;
     pointer-events: none;
     position: fixed;
+    transition: opacity 0.8s ease;
     width: min(26vw, 360px);
     z-index: 1;
+}
+
+.zf-jardin.zf-jardin-frente {
+    z-index: 1200;
+}
+
+.zf-jardin.zf-jardin-oculto {
+    opacity: 0;
+    visibility: hidden;
 }
 
 .zf-flor {
@@ -441,4 +519,27 @@ a {
         animation: none !important;
         transform: none !important;
     }
+}
+
+.zf-dropdown-usuario {
+    border: 0;
+    border-radius: var(--zf-radio-pequeno);
+    box-shadow: var(--zf-sombra-tarjeta);
+    min-width: 12rem;
+}
+
+.zf-dropdown-usuario .dropdown-item {
+    font-weight: 600;
+    padding: 0.55rem 1rem;
+}
+
+.zf-dropdown-usuario .dropdown-item:hover,
+.zf-dropdown-usuario .dropdown-item:focus {
+    background-color: var(--zf-gris-rosado);
+    color: var(--zf-rose);
+}
+
+.zf-dropdown-usuario button.dropdown-item {
+    width: 100%;
+    text-align: left;
 }

@@ -1,10 +1,34 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Models\Arreglo;
+use App\Models\Empresa;
+use App\Models\Ocasion;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('pages.inicio');
+    $arreglos = Arreglo::query()
+        ->with([
+            'imagenes' => fn ($q) => $q->orderBy('orden'),
+            'formato',
+            'ocasiones' => fn ($q) => $q->where('activo', true)->orderBy('orden'),
+            'variantes' => fn ($q) => $q->where('activo', true),
+        ])
+        ->where('activo', true)
+        ->orderByDesc('destacado')
+        ->latest()
+        ->take(6)
+        ->get();
+
+    $ocasionIds = $arreglos->flatMap->ocasiones->pluck('id')->unique();
+    $ocasiones = Ocasion::where('activo', true)
+        ->whereIn('id', $ocasionIds)
+        ->orderBy('orden')
+        ->get();
+
+    $empresa = Empresa::where('activo', true)->first();
+
+    return view('pages.inicio', compact('arreglos', 'ocasiones', 'empresa'));
 })->name('inicio');
 
 // acceso solo para quien no ha iniciado sesion
@@ -20,7 +44,25 @@ Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->m
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::get('/catalogo', function () {
-    return view('pages.catalogo');
+    $arreglos = Arreglo::query()
+        ->with([
+            'imagenes' => fn ($q) => $q->orderBy('orden'),
+            'formato',
+            'ocasiones' => fn ($q) => $q->where('activo', true)->orderBy('orden'),
+            'variantes' => fn ($q) => $q->where('activo', true),
+        ])
+        ->where('activo', true)
+        ->orderByDesc('destacado')
+        ->latest()
+        ->get();
+
+    $ocasionIds = $arreglos->flatMap->ocasiones->pluck('id')->unique();
+    $ocasiones = Ocasion::where('activo', true)
+        ->whereIn('id', $ocasionIds)
+        ->orderBy('orden')
+        ->get();
+
+    return view('pages.catalogo', compact('arreglos', 'ocasiones'));
 })->name('catalogo');
 
 Route::get('/panel', function () {
