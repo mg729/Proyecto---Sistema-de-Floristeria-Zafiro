@@ -1,0 +1,110 @@
+@extends('taller.layout-temporal')
+
+@section('titulo', 'Plantillas de tarjeta')
+
+@section('contenido')
+<div class="zf-titulo">
+    <div>
+        <h1>Plantillas de tarjeta</h1>
+        <p>Estilos para la tarjeta de dedicatoria que acompaña el arreglo.</p>
+    </div>
+    <button type="button" class="btn btn-primary" id="btnNuevaPlantilla">
+        <i class="bi bi-plus-lg"></i> Nueva plantilla
+    </button>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Plantilla</th>
+                    <th>Ocasión</th>
+                    <th>Fuente</th>
+                    <th>Color del texto</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tablaPlantillas">
+                @forelse ($plantillas as $plantilla)
+                    <tr data-id="{{ $plantilla->id }}" data-json='@json($plantilla)'></tr>
+                @empty
+                    <tr data-vacio><td colspan="6" class="text-center py-4">No hay plantillas registradas.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="modalPlantilla" tabindex="-1" aria-labelledby="tituloModalPlantilla" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <form class="modal-content" id="formPlantilla" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="tituloModalPlantilla">Nueva plantilla</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="plantillaNombre">Nombre</label>
+                        <input class="form-control" id="plantillaNombre" name="nombre" maxlength="80">
+                        <div class="invalid-feedback" data-error="nombre"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="plantillaOcasion">Ocasión</label>
+                        <select class="form-select" id="plantillaOcasion" name="ocasion_id">
+                            <option value="">Cualquier ocasión</option>
+                            @foreach ($ocasiones as $ocasion)
+                                <option value="{{ $ocasion->id }}">{{ $ocasion->nombre }}</option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback" data-error="ocasion_id"></div>
+                    </div>
+                    <div class="col-8">
+                        <label class="form-label" for="plantillaFuente">Fuente</label>
+                        <input class="form-control" id="plantillaFuente" name="fuente" maxlength="60" value="Georgia" list="listaFuentes">
+                        <datalist id="listaFuentes">
+                            <option value="Georgia">
+                            <option value="Fraunces">
+                            <option value="Nunito Sans">
+                            <option value="Times New Roman">
+                            <option value="Arial">
+                        </datalist>
+                        <div class="invalid-feedback" data-error="fuente"></div>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label" for="plantillaColor">Color</label>
+                        <input class="form-control form-control-color w-100" id="plantillaColor" name="color_texto" type="color" value="#333333">
+                        <div class="invalid-feedback" data-error="color_texto"></div>
+                    </div>
+                    <div class="col-12">
+                        <span class="form-label d-block">Vista previa</span>
+                        <div class="rounded-3 p-4 text-center" style="background: var(--zf-gris-rosado);">
+                            <p class="fs-4 mb-1" id="vistaPreviaTexto">Con todo mi cariño</p>
+                            <small id="vistaPreviaNombre"></small>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <input type="hidden" name="activo" value="0">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="plantillaActivo" name="activo" value="1" checked>
+                            <label class="form-check-label" for="plantillaActivo">Activa</label>
+                        </div>
+                        <div class="invalid-feedback" data-error="activo"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-suave" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+    <script src="{{ asset('js/i3-utilidades.js') }}"></script>
+    <script src="{{ asset('js/admin/plantillas.js') }}"></script>
+@endpush
