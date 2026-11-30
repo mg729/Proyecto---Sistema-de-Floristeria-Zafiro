@@ -45,6 +45,8 @@ Route::prefix('repartidor')->name('repartidor.')
         Route::view('/', 'taller.repartidor.index')->name('panel');
     });
 /** ==== Fin Integrante 5 ==== */
+
+Route::get('/', function() {
     return view('pages.inicio');
 })->name('inicio');
 
