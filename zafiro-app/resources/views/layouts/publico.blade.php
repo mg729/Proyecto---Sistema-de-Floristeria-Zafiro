@@ -30,7 +30,7 @@
                 <div class="collapse navbar-collapse" id="zfNavbarPublico">
                     <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
                         <li class="nav-item"><a class="nav-link" href="{{ route('catalogo') }}">Catalogo</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['seccion' => 'creador']) }}">Creador</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('creador') }}">Creador</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('inicio') }}#visitanos">Visítanos</a></li>
 
                         @guest
@@ -87,7 +87,7 @@
                         <h5 class="text-white">Explora</h5>
                         <ul class="list-unstyled mb-0">
                             <li><a class="link-light" href="{{ route('catalogo') }}">Catálogo floral</a></li>
-                            <li><a class="link-light" href="{{ route('inicio', ['seccion' => 'creador']) }}">Creador 3D</a></li>
+                            <li><a class="link-light" href="{{ route('creador') }}">Creador 3D</a></li>
                             <li><a class="link-light" href="{{ route('inicio') }}#visitanos">Visítanos</a></li>
                         </ul>
                     </div>
