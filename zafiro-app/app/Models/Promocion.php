@@ -2,13 +2,27 @@
 
 namespace App\Models;
 
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Promocion extends Model
 {
     protected $table = 'promociones';
 
-    protected $fillable = ['tienda_id', 'ocasion_id', 'nombre', 'descripcion', 'tipo_descuento', 'valor', 'fecha_inicio', 'fecha_fin', 'activo'];
+    protected $fillable = [
+        'tienda_id',
+        'ocasion_id',
+        'nombre',
+        'descripcion',
+        'tipo_descuento',
+        'valor',
+        'fecha_inicio',
+        'fecha_fin',
+        'activo',
+    ];
 
     protected function casts(): array
     {
@@ -20,17 +34,30 @@ class Promocion extends Model
         ];
     }
 
-    public function tienda()
+    protected function serializeDate(DateTimeInterface $date): string
+    {
+        return $date->format('Y-m-d H:i:s');
+    }
+
+    public function scopeVigentes(Builder $query): Builder
+    {
+        return $query->where('activo', true)
+            ->where('fecha_inicio', '<=', now())
+            ->where('fecha_fin', '>=', now());
+    }
+
+   
+    public function tienda(): BelongsTo
     {
         return $this->belongsTo(Tienda::class, 'tienda_id');
     }
 
-    public function ocasion()
+    public function ocasion(): BelongsTo
     {
         return $this->belongsTo(Ocasion::class, 'ocasion_id');
     }
 
-    public function arreglos()
+    public function arreglos(): BelongsToMany
     {
         return $this->belongsToMany(Arreglo::class, 'arreglo_promocion', 'promocion_id', 'arreglo_id');
     }
