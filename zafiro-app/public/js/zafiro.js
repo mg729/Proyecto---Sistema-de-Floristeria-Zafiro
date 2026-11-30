@@ -77,52 +77,21 @@
     });
 
     const jardin = document.querySelector('[data-jardin]');
-    const botonControlJardin = document.querySelector('[data-jardin-control]');
-    const textoControlJardin = botonControlJardin?.querySelector('[data-jardin-control-texto]');
-    const clavePreferenciaJardin = 'zafiro:jardin-pausado';
-
-    let jardinPausado = false;
-    try {
-        jardinPausado = localStorage.getItem(clavePreferenciaJardin) === 'true';
-    } catch {}
-
     let actualizandoDesplazamiento = false;
     const pintarDesplazamiento = () => {
         actualizandoDesplazamiento = false;
-        if (!jardin || jardinPausado) {
+        if (!jardin) {
             return;
         }
         jardin.style.setProperty('--zf-scroll', `${window.scrollY}px`);
     };
 
-    const aplicarPreferenciaJardin = () => {
-        document.body.classList.toggle('zf-jardin-pausado', jardinPausado);
-
-        if (botonControlJardin) {
-            const etiqueta = jardinPausado ? 'Activar animación de las flores' : 'Pausar animación de las flores';
-            botonControlJardin.setAttribute('aria-pressed', String(jardinPausado));
-            botonControlJardin.setAttribute('aria-label', etiqueta);
-            botonControlJardin.title = etiqueta;
-            if (textoControlJardin) {
-                textoControlJardin.textContent = jardinPausado ? 'Activar flores' : 'Pausar flores';
-            }
-        }
-
-        if (!jardin) {
-            return;
-        }
-        if (jardinPausado) {
-            jardin.style.removeProperty('--zf-scroll');
-            return;
-        }
-        pintarDesplazamiento();
-    };
-
     if (jardin) {
+        pintarDesplazamiento();
         window.addEventListener(
             'scroll',
             () => {
-                if (jardinPausado || actualizandoDesplazamiento) {
+                if (actualizandoDesplazamiento) {
                     return;
                 }
                 actualizandoDesplazamiento = true;
@@ -130,19 +99,7 @@
             },
             { passive: true },
         );
-    }
 
-    botonControlJardin?.addEventListener('click', () => {
-        jardinPausado = !jardinPausado;
-        try {
-            localStorage.setItem(clavePreferenciaJardin, String(jardinPausado));
-        } catch {}
-        aplicarPreferenciaJardin();
-    });
-
-    aplicarPreferenciaJardin();
-
-    if (jardin) {
         jardin.classList.add('zf-jardin-frente');
         window.setTimeout(() => {
             jardin.classList.remove('zf-jardin-frente');

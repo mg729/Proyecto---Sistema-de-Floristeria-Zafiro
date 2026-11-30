@@ -141,7 +141,7 @@ a {
 }
 
 .zf-banner-carrusel {
-    border-radius: 5px;
+    border-radius: 25px;
     overflow: hidden;
 }
 
@@ -157,7 +157,7 @@ a {
 }
 
 .zf-banner-imagen {
-    border-radius: 5px;
+    border-radius: 25px;
 }
 
 .zf-banner-capa {
@@ -454,26 +454,7 @@ a {
     display: block;
 }
 
-.zf-jardin-pausado .zf-flor {
-    transform: none;
-    will-change: auto;
-}
 
-.zf-jardin-pausado .zf-flor svg {
-    animation: none;
-}
-
-.zf-icono-play {
-    display: none;
-}
-
-.zf-jardin-pausado .zf-icono-pausa {
-    display: none;
-}
-
-.zf-jardin-pausado .zf-icono-play {
-    display: block;
-}
 
 .zf-flor--uno {
     --zf-factor: 0.12;

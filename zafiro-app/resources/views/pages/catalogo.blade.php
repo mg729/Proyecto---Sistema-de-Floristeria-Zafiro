@@ -23,15 +23,37 @@
 
             @php
                 $formatos = $arreglos->pluck('formato')->filter()->unique('id')->values();
+                $iconosOcasion = [
+                    'san-valentin' => 'bi-heart-fill',
+                    'dia-de-la-madre' => 'bi-flower1',
+                    'cumpleanos' => 'bi-cake2',
+                    'aniversario' => 'bi-calendar-heart',
+                    'bodas' => 'bi-gem',
+                    'condolencias' => 'bi-flower2',
+                    'graduacion' => 'bi-mortarboard',
+                    'nacimiento' => 'bi-balloon-heart',
+                    'navidad' => 'bi-tree',
+                    'dia-del-padre' => 'bi-gift',
+                    'agradecimiento' => 'bi-hand-thumbs-up',
+                    'reconciliacion' => 'bi-arrow-through-heart',
+                    'inauguracion' => 'bi-building',
+                    'bienvenida' => 'bi-door-open',
+                    'pronta-recuperacion' => 'bi-bandaid',
+                    'amor-y-amistad' => 'bi-hearts',
+                    'dia-de-la-mujer' => 'bi-person-heart',
+                    'corporativo' => 'bi-briefcase',
+                    'despedida' => 'bi-send',
+                    'solo-porque-si' => 'bi-stars',
+                ];
             @endphp
             <div class="row g-4">
                 <aside class="col-lg-3">
                     <div class="zf-tarjeta p-4">
                         <h2 class="h6 text-uppercase">Ocasión</h2>
                         <div class="d-grid gap-1" data-filtro-ocasiones>
-                            <button class="btn btn-sm text-start zf-boton-principal active" type="button" data-ocasion-filtro="todos">Todas</button>
+                            <button class="btn btn-sm text-start zf-boton-principal active" type="button" data-ocasion-filtro="todos"><i class="bi bi-grid me-2" aria-hidden="true"></i>Todas</button>
                             @foreach ($ocasiones as $ocasion)
-                                <button class="btn btn-sm btn-outline-secondary text-start" type="button" data-ocasion-filtro="{{ $ocasion->slug }}">{{ $ocasion->nombre }}</button>
+                                <button class="btn btn-sm btn-outline-secondary text-start" type="button" data-ocasion-filtro="{{ $ocasion->slug }}"><i class="bi {{ $iconosOcasion[$ocasion->slug] ?? 'bi-flower3' }} me-2" aria-hidden="true"></i>{{ $ocasion->nombre }}</button>
                             @endforeach
                         </div>
                         <h2 class="h6 text-uppercase mt-4">Formato</h2>

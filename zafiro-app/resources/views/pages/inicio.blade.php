@@ -27,7 +27,6 @@ $banners = [
                 </p>
                 <div class="d-flex flex-wrap gap-3 mt-4">
                     <a class="btn zf-boton-principal" href="{{ route('catalogo') }}">Elegir mis flores</a>
-                    <a class="btn zf-boton-secundario" href="{{ route('inicio', ['seccion' => 'creador']) }}">Crear mi arreglo</a>
                 </div>
             </div>
             <div class="col-lg-7 col-xl-6">

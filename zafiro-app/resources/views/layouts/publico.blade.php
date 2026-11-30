@@ -9,6 +9,7 @@
         <title>@yield('title', 'Floristería Zafiro')</title>
 
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
         <link href="{{ asset('css/zafiro.css') }}" rel="stylesheet">
         @stack('styles')
     </head>
@@ -32,15 +33,6 @@
                         <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['seccion' => 'ocasiones']) }}">Ocasiones</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['seccion' => 'creador']) }}">Creador</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['seccion' => 'visitanos']) }}">Visítanos</a></li>
-                        <li class="nav-item">
-                            <button class="btn btn-sm zf-boton-secundario d-inline-flex align-items-center gap-2" type="button" data-jardin-control aria-pressed="false" aria-label="Pausar animación de las flores" title="Pausar animación de las flores">
-                                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
-                                    <path class="zf-icono-pausa" d="M4 2h3v12H4zM9 2h3v12H9z"></path>
-                                    <path class="zf-icono-play" d="M4 2l10 6-10 6z"></path>
-                                </svg>
-                                <span data-jardin-control-texto>Pausar flores</span>
-                            </button>
-                        </li>
 
                         @guest
                             @if (Route::has('login'))
