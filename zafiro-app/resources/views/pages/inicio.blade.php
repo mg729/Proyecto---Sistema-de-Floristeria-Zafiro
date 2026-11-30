@@ -81,6 +81,27 @@ $banners = [
             @endforeach
         </div>
 
+        <div class="row g-4 mb-5" data-categorias-inicio data-url="{{ route('inicio.categorias') }}">
+            @foreach ($categoriasInicio as $categoria)
+            <div class="col-md-4">
+                <a class="text-decoration-none" href="{{ $categoria['url'] }}">
+                    <article class="zf-tarjeta h-100 overflow-hidden">
+                        @if ($categoria['imagen'])
+                        <img class="w-100 object-fit-cover" style="height: 220px;" src="{{ $categoria['imagen'] }}" alt="{{ $categoria['titulo'] }}">
+                        @else
+                        <div class="zf-tarjeta-imagen" style="height: 220px;"></div>
+                        @endif
+                        <div class="p-4">
+                            <span class="zf-etiqueta">{{ $categoria['etiqueta'] }}</span>
+                            <h3 class="h5 mt-3 mb-2">{{ $categoria['titulo'] }}</h3>
+                            <p class="text-muted small mb-0">{{ $categoria['descripcion'] }}</p>
+                        </div>
+                    </article>
+                </a>
+            </div>
+            @endforeach
+        </div>
+
         <div class="row g-4" data-tarjetas-arreglos>
             @forelse ($arreglos as $arreglo)
             @php
@@ -180,9 +201,47 @@ $banners = [
     document.addEventListener('DOMContentLoaded', () => {
         const contenedorFiltros = document.querySelector('[data-filtro-ocasiones]');
         const tarjetas = document.querySelectorAll('[data-tarjetas-arreglos] [data-ocasion]');
+        const categorias = document.querySelector('[data-categorias-inicio]');
         if (!contenedorFiltros) {
             return;
         }
+
+        const renderCategorias = (items) => {
+            if (!categorias) return;
+            categorias.innerHTML = items.map((item) => {
+                const imagen = item.imagen
+                    ? `<img class="w-100 object-fit-cover" style="height: 220px;" src="${item.imagen}" alt="${item.titulo}">`
+                    : `<div class="zf-tarjeta-imagen" style="height: 220px;"></div>`;
+                return `
+                <div class="col-md-4">
+                    <a class="text-decoration-none" href="${item.url}">
+                        <article class="zf-tarjeta h-100 overflow-hidden">
+                            ${imagen}
+                            <div class="p-4">
+                                <span class="zf-etiqueta">${item.etiqueta}</span>
+                                <h3 class="h5 mt-3 mb-2">${item.titulo}</h3>
+                                <p class="text-muted small mb-0">${item.descripcion}</p>
+                            </div>
+                        </article>
+                    </a>
+                </div>`;
+            }).join('');
+        };
+
+        const cargarCategorias = async (filtro) => {
+            if (!categorias?.dataset.url) return;
+            categorias.style.opacity = '0.55';
+            try {
+                const res = await fetch(`${categorias.dataset.url}?ocasion=${encodeURIComponent(filtro)}`, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                renderCategorias(data.items || []);
+            } finally {
+                categorias.style.opacity = '1';
+            }
+        };
 
         contenedorFiltros.addEventListener('click', (evento) => {
             const boton = evento.target.closest('[data-ocasion-filtro]');
@@ -198,6 +257,7 @@ $banners = [
                 const slugs = (tarjeta.dataset.ocasion || '').split(',').filter(Boolean);
                 tarjeta.hidden = filtro !== 'todos' && !slugs.includes(filtro);
             });
+            cargarCategorias(filtro);
         });
     });
 </script>

@@ -1,35 +1,13 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Models\Arreglo;
-use App\Models\Empresa;
-use App\Models\Ocasion;
+use App\Http\Controllers\CatalogoController;
+use App\Http\Controllers\InicioController;
+use App\Http\Controllers\PanelController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    $arreglos = Arreglo::query()
-        ->with([
-            'imagenes' => fn ($q) => $q->orderBy('orden'),
-            'formato',
-            'ocasiones' => fn ($q) => $q->where('activo', true)->orderBy('orden'),
-            'variantes' => fn ($q) => $q->where('activo', true),
-        ])
-        ->where('activo', true)
-        ->orderByDesc('destacado')
-        ->latest()
-        ->take(6)
-        ->get();
-
-    $ocasionIds = $arreglos->flatMap->ocasiones->pluck('id')->unique();
-    $ocasiones = Ocasion::where('activo', true)
-        ->whereIn('id', $ocasionIds)
-        ->orderBy('orden')
-        ->get();
-
-    $empresa = Empresa::where('activo', true)->first();
-
-    return view('pages.inicio', compact('arreglos', 'ocasiones', 'empresa'));
-})->name('inicio');
+Route::get('/', [InicioController::class, 'index'])->name('inicio');
+Route::get('/inicio/categorias', [InicioController::class, 'categorias'])->name('inicio.categorias');
 
 // acceso solo para quien no ha iniciado sesion
 Route::middleware('guest')->group(function () {
@@ -43,28 +21,6 @@ Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->m
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-Route::get('/catalogo', function () {
-    $arreglos = Arreglo::query()
-        ->with([
-            'imagenes' => fn ($q) => $q->orderBy('orden'),
-            'formato',
-            'ocasiones' => fn ($q) => $q->where('activo', true)->orderBy('orden'),
-            'variantes' => fn ($q) => $q->where('activo', true),
-        ])
-        ->where('activo', true)
-        ->orderByDesc('destacado')
-        ->latest()
-        ->get();
+Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalogo');
 
-    $ocasionIds = $arreglos->flatMap->ocasiones->pluck('id')->unique();
-    $ocasiones = Ocasion::where('activo', true)
-        ->whereIn('id', $ocasionIds)
-        ->orderBy('orden')
-        ->get();
-
-    return view('pages.catalogo', compact('arreglos', 'ocasiones'));
-})->name('catalogo');
-
-Route::get('/panel', function () {
-    return view('panel.dashboard');
-})->name('panel.dashboard');
+Route::get('/panel', [PanelController::class, 'index'])->name('panel.dashboard');
