@@ -6,6 +6,11 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\EmpleadoController;
 
+// Integrante 2
+use App\Http\Controllers\CatalogoController;
+use App\Http\Controllers\InicioController;
+use App\Http\Controllers\PanelController;
+
 // Integrante 3
 use App\Http\Controllers\Admin\CuponController;
 use App\Http\Controllers\Admin\PromocionController;
@@ -58,19 +63,14 @@ Route::prefix('repartidor')->name('repartidor.')
  * Páginas públicas y panel del administrador
  */
 // I2 - Inicio
-Route::get('/', function () {
-    return view('pages.inicio');
-})->name('inicio');
+Route::get('/', [InicioController::class, 'index'])->name('inicio');
+Route::get('/inicio/categorias', [InicioController::class, 'categorias'])->name('inicio.categorias');
 
 // I2 - Catálogo
-Route::get('/catalogo', function () {
-    return view('pages.catalogo');
-})->name('catalogo');
+Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalogo');
 
 // I2 - Panel del administrador
-Route::get('/panel', function () {
-    return view('panel.dashboard');
-})->name('panel.dashboard');
+Route::get('/panel', [PanelController::class, 'index'])->name('panel.dashboard');
 /** ==== Fin Integrante 2 ==== */
 
 
@@ -91,6 +91,7 @@ Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->m
 
 // I1 - Cerrar sesión
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
 
 // I1 - Pantalla 1.3: empleados (solo administrador)
 Route::middleware(['auth', 'rol:admin'])->prefix('admin/empleados')->name('admin.empleados.')->group(function () {
