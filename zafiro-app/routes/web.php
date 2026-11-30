@@ -59,6 +59,7 @@ Route::prefix('cuenta')
 Route::view('/creador', 'creador.index')->name('creador');
 
 Route::middleware(['auth', 'rol:admin'])->prefix('admin/empleados')->name('admin.empleados.')->group(function () {
+    Route::get('/', [EmpleadoController::class, 'index'])->name('index');
     Route::get('/listar', [EmpleadoController::class, 'listar'])->name('listar');
     Route::post('/', [EmpleadoController::class, 'guardar'])->name('guardar');
     Route::get('/{empleado}', [EmpleadoController::class, 'mostrar'])->whereNumber('empleado')->name('mostrar');

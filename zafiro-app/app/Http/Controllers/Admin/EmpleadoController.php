@@ -5,14 +5,25 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EmpleadoRequest;
 use App\Models\Empleado;
+use App\Models\Rol;
+use App\Models\Tienda;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class EmpleadoController extends Controller
 {
+    public function index(): View
+    {
+        return view('admin.empleados.index', [
+            'roles' => Rol::orderBy('nombre')->get(['id', 'nombre', 'slug']),
+            'tiendas' => Tienda::where('activo', true)->orderBy('nombre')->get(['id', 'nombre']),
+        ]);
+    }
+
     public function listar(Request $request): JsonResponse
     {
         $buscar = trim((string) $request->query('buscar'));
