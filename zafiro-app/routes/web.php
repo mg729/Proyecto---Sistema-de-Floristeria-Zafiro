@@ -1,36 +1,115 @@
 <?php
 
-use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
+
+// Integrante 1
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\EmpleadoController;
+
+// Integrante 3
 use App\Http\Controllers\Admin\CuponController;
 use App\Http\Controllers\Admin\PromocionController;
 use App\Http\Controllers\Admin\Modelo3dController;
 use App\Http\Controllers\Admin\PlantillaTarjetaController;
 use App\Http\Controllers\Cuenta\FechaEspecialController;
-use App\Http\Controllers\Admin\EmpleadoController;
 
+// Integrante 5
+use App\Http\Controllers\Admin\CategoriaInsumoController;
+use App\Http\Controllers\Admin\InsumoController;
+use App\Http\Controllers\Admin\InventarioController;
+use App\Http\Controllers\Admin\UnidadMedidaController;
+
+
+/**
+ * ****** Integrante 5 ******
+ * 
+ * Nota: No existe aun InventarioController
+ * 
+ * Descomentar middleware para redirigir de nuevo al login
+ */
+// I5 - Inventario (administracion)
+Route::prefix('admin')->name('admin.')
+    ->middleware(['auth', 'rol:admin'])
+    ->group(function () {
+        // Por ahora son vistas. Despues se cambian por sus controladores
+        Route::view('/insumos', 'taller.insumos.index')->name('insumos.index');
+        Route::view('/inventario', 'taller.inventario.index')->name('inventario.index');
+    });
+
+// I5 - Taller
+Route::prefix('taller')->name('taller.')
+    ->middleware(['auth', 'rol:admin,florista'])
+    ->group(function () {
+        Route::view('/tablero', 'taller.tablero.index')->name('tablero');
+    });
+
+// I5 - Repartidor
+Route::prefix('repartidor')->name('repartidor.')
+    ->middleware(['auth', 'rol:admin,repartidor'])
+    ->group(function () {
+        Route::view('/', 'taller.repartidor.index')->name('panel');
+    });
+/** ==== Fin Integrante 5 ==== */
+
+
+/**
+ * ****** Integrante 2 ******
+ *
+ * Páginas públicas y panel del administrador
+ */
+// I2 - Inicio
 Route::get('/', function () {
     return view('pages.inicio');
 })->name('inicio');
 
+// I2 - Catálogo
+Route::get('/catalogo', function () {
+    return view('pages.catalogo');
+})->name('catalogo');
+
+// I2 - Panel del administrador
+Route::get('/panel', function () {
+    return view('panel.dashboard');
+})->name('panel.dashboard');
+/** ==== Fin Integrante 2 ==== */
+
+
+/**
+ * ****** Integrante 1 ******
+ *
+ * Acceso, registro y empleados
+ */
+// I1 - Pantalla 1.1: iniciar sesión y crear cuenta (solo sin sesión)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'mostrar'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.entrar');
     Route::post('/registro', [AuthController::class, 'registro'])->middleware('throttle:5,1')->name('registro');
 });
 
+// I1 - Fetch: revisa si el correo está disponible al registrarse
 Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->middleware('throttle:30,1')->name('correo.disponible');
 
+// I1 - Cerrar sesión
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-Route::get('/catalogo', function () {
-    return view('pages.catalogo');
-})->name('catalogo');
+// I1 - Pantalla 1.3: empleados (solo administrador)
+Route::middleware(['auth', 'rol:admin'])->prefix('admin/empleados')->name('admin.empleados.')->group(function () {
+    Route::get('/', [EmpleadoController::class, 'index'])->name('index');
+    Route::get('/listar', [EmpleadoController::class, 'listar'])->name('listar');
+    Route::post('/', [EmpleadoController::class, 'guardar'])->name('guardar');
+    Route::get('/{empleado}', [EmpleadoController::class, 'mostrar'])->whereNumber('empleado')->name('mostrar');
+    Route::put('/{empleado}', [EmpleadoController::class, 'actualizar'])->whereNumber('empleado')->name('actualizar');
+    Route::patch('/{empleado}/estado', [EmpleadoController::class, 'cambiarEstado'])->whereNumber('empleado')->name('estado');
+});
+/** ==== Fin Integrante 1 ==== */
 
-Route::get('/panel', function () {
-    return view('panel.dashboard');
-})->name('panel.dashboard');
 
+/**
+ * ****** Integrante 3 ******
+ *
+ * Promociones, cupones, modelos 3D, plantillas, fechas especiales y Creador
+ */
+// I3 - Administración (solo administrador)
 Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'rol:admin'])
@@ -48,6 +127,7 @@ Route::prefix('admin')
             ->parameters(['plantillas' => 'plantilla'])->except(['create', 'show', 'edit']);
     });
 
+// I3 - Cuenta del cliente: fechas especiales
 Route::prefix('cuenta')
     ->name('cuenta.')
     ->middleware(['auth', 'cliente'])
@@ -56,13 +136,14 @@ Route::prefix('cuenta')
             ->parameters(['fechas-especiales' => 'fecha'])->except(['create', 'show', 'edit']);
     });
 
+// I3 - Creador 3D
 Route::view('/creador', 'creador.index')->name('creador');
+/** ==== Fin Integrante 3 ==== */
 
-Route::middleware(['auth', 'rol:admin'])->prefix('admin/empleados')->name('admin.empleados.')->group(function () {
-    Route::get('/', [EmpleadoController::class, 'index'])->name('index');
-    Route::get('/listar', [EmpleadoController::class, 'listar'])->name('listar');
-    Route::post('/', [EmpleadoController::class, 'guardar'])->name('guardar');
-    Route::get('/{empleado}', [EmpleadoController::class, 'mostrar'])->whereNumber('empleado')->name('mostrar');
-    Route::put('/{empleado}', [EmpleadoController::class, 'actualizar'])->whereNumber('empleado')->name('actualizar');
-    Route::patch('/{empleado}/estado', [EmpleadoController::class, 'cambiarEstado'])->whereNumber('empleado')->name('estado');
-});
+
+/**
+ * ****** Integrante 4 ******
+ *
+ * Carrito, agenda, pedidos y pago
+ */
+/** ==== Fin Integrante 4 ==== */
