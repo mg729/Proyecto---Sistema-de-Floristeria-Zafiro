@@ -7,12 +7,13 @@ use Illuminate\Support\Facades\Storage;
 
 class CreadorController extends Controller
 {
+    
     public function catalogo()
     {
         $insumos = Insumo::query()
             ->where('activo', true)
             ->where('visible_en_creador', true)
-            ->whereHas('categoria', fn ($q) => $q->whereBetween('paso_creador', [1, 3]))
+            ->whereHas('categoria', fn ($q) => $q->whereBetween('paso_creador', [1, 4]))
             ->with([
                 'categoria:id,nombre,slug,paso_creador',
                 'modelo3d:id,nombre,tipo_geometria,clave_procedural,archivo,escala,altura_cm',
@@ -34,9 +35,10 @@ class CreadorController extends Controller
             ]);
 
         return response()->json(['datos' => [
-            'bases' => $insumos->where('paso', 1)->values(),     
-            'flores' => $insumos->where('paso', 2)->values(),    
-            'follajes' => $insumos->where('paso', 3)->values(), 
+            'bases' => $insumos->where('paso', 1)->values(),         // paso 1
+            'flores' => $insumos->where('paso', 2)->values(),        // paso 2
+            'follajes' => $insumos->where('paso', 3)->values(),      // paso 3
+            'complementos' => $insumos->where('paso', 4)->values(),  // paso 4
         ]]);
     }
 }
