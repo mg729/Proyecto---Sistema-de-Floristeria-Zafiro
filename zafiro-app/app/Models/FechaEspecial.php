@@ -12,7 +12,7 @@ class FechaEspecial extends Model
 
     protected function casts(): array
     {
-        return ['fecha' => 'date', 'es_anual' => 'boolean', 'activo' => 'boolean'];
+        return ['fecha' => 'date:Y-m-d', 'es_anual' => 'boolean', 'activo' => 'boolean'];
     }
 
     public function cliente()
