@@ -8,10 +8,10 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
 class Ola3ArreglosSeeder extends Seeder
 {
-    
+
     public function run(): void
     {
-        
+
         $tieneCatalogoBase = FormatoArreglo::exists()
             && Tamano::exists()
             && Ocasion::exists();
@@ -28,6 +28,6 @@ class Ola3ArreglosSeeder extends Seeder
             ArregloSeeder::class,
             VarianteArregloSeeder::class,
             RecetaItemSeeder::class,
-        ]); 
+        ]);
     }
 }
