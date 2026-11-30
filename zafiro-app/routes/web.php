@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 // Integrante 1
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\EmpleadoController;
+use App\Http\Controllers\Cuenta\PerfilController;
+use App\Http\Controllers\Cuenta\DireccionController;
 
 // Integrante 3
 use App\Http\Controllers\Admin\CuponController;
@@ -100,6 +102,17 @@ Route::middleware(['auth', 'rol:admin'])->prefix('admin/empleados')->name('admin
     Route::get('/{empleado}', [EmpleadoController::class, 'mostrar'])->whereNumber('empleado')->name('mostrar');
     Route::put('/{empleado}', [EmpleadoController::class, 'actualizar'])->whereNumber('empleado')->name('actualizar');
     Route::patch('/{empleado}/estado', [EmpleadoController::class, 'cambiarEstado'])->whereNumber('empleado')->name('estado');
+});
+
+// I1 - Pantalla 1.2: perfil y libreta de direcciones (solo clientes)
+Route::middleware(['auth', 'cliente'])->prefix('cuenta')->name('cuenta.')->group(function () {
+    Route::get('/perfil', [PerfilController::class, 'index'])->name('perfil');
+    Route::put('/perfil', [PerfilController::class, 'actualizar'])->name('perfil.actualizar');
+    Route::get('/direcciones', [DireccionController::class, 'listar'])->name('direcciones.listar');
+    Route::post('/direcciones', [DireccionController::class, 'guardar'])->name('direcciones.guardar');
+    Route::put('/direcciones/{direccion}', [DireccionController::class, 'actualizar'])->whereNumber('direccion')->name('direcciones.actualizar');
+    Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'hacerPrincipal'])->whereNumber('direccion')->name('direcciones.principal');
+    Route::delete('/direcciones/{direccion}', [DireccionController::class, 'eliminar'])->whereNumber('direccion')->name('direcciones.eliminar');
 });
 /** ==== Fin Integrante 1 ==== */
 
