@@ -1,4 +1,7 @@
-// Inventario por sucursal: existencia con semáforo, lotes por vencer y edición del mínimo, sin recargar
+/**
+ * I5 - Inventario por sucursal: 
+ * existencia con semáforo, lotes por vencer y edición del min
+ */
 document.addEventListener('DOMContentLoaded', () => {
     const tabla = document.getElementById('tablaInventario');
     const url = tabla.dataset.url;
@@ -8,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const modal = new bootstrap.Modal(document.getElementById('modalInventario'));
     let existencias = [];
 
-    // Semáforo: rojo si está bajo el mínimo, amarillo si no pasa del 150 % del mínimo, verde en otro caso
+    // Semáforo: rojo si está bajo el min, amarillo si no pasa del 150 % del mínimo, verde en otro caso
     function semaforo(fila) {
         const actual = Number(fila.stock_actual);
         const minimo = Number(fila.stock_minimo);
@@ -97,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const fila = existencias.find((e) => e.id === Number(editar.dataset.editar));
+        const fila = existencias.find((e) => String(e.id) === editar.dataset.editar);
         Zafiro.limpiarErrores(form);
         form.dataset.id = fila.id;
         document.getElementById('tituloModalInventario').textContent = fila.insumo?.nombre ?? 'Editar inventario';

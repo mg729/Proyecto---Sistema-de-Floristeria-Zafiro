@@ -1,4 +1,7 @@
-// Utilidades comunes del Integrante 5: Fetch con CSRF, errores de validación, avisos y escape de HTML.
+/**
+ * I5 - Utilidades comunes: Fetch con CSRF, errores de validacion, avisos y escape de HTML.
+ */
+
 // Se carga en el layout, antes de los scripts de cada pantalla.
 const Zafiro = (() => {
     // Envía una petición y devuelve el JSON. Si el servidor responde con error, lanza { estado, ...json }.
@@ -37,7 +40,7 @@ const Zafiro = (() => {
         return json;
     }
 
-    // Convierte el texto en texto seguro antes de meterlo con innerHTML (evita XSS)
+    // Convierte el texto en texto seguro antes de meterlo con innerHTML
     function escaparHtml(texto) {
         const div = document.createElement('div');
         div.textContent = texto ?? '';
@@ -82,12 +85,11 @@ const Zafiro = (() => {
         setTimeout(() => alerta.remove(), 4000);
     }
 
-    // 25 → "L 25.00"
+    //formatea un numero a Lempiras
     function dinero(valor) {
         return 'L ' + Number(valor).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    // 12.00 → "12"; 12.50 → "12.5"
     function cantidad(valor) {
         return Number(valor).toLocaleString('es-HN', { maximumFractionDigits: 2 });
     }

@@ -1,4 +1,4 @@
-// CRUD de categorías de insumo en modal, sin recargar la página
+//I5 - CRUD de categorias de insumo en modal, sin recargar la pag
 document.addEventListener('DOMContentLoaded', () => {
     const tabla = document.getElementById('tablaCategorias');
     const url = tabla.dataset.url;
@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const eliminar = evento.target.closest('[data-eliminar]');
 
         if (editar) {
-            abrir(categorias.find((c) => c.id === Number(editar.dataset.editar)));
+            abrir(categorias.find((c) => String(c.id) === editar.dataset.editar));
         }
 
         if (eliminar && confirm('¿Eliminar esta categoría?')) {

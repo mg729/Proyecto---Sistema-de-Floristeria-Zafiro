@@ -1,4 +1,4 @@
-// CRUD de unidades de medida en modal, sin recargar la página
+// I5 - CRUD de unidades de medida en modal
 document.addEventListener('DOMContentLoaded', () => {
     const tabla = document.getElementById('tablaUnidades');
     const url = tabla.dataset.url;
@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const eliminar = evento.target.closest('[data-eliminar]');
 
         if (editar) {
-            abrir(unidades.find((u) => u.id === Number(editar.dataset.editar)));
+            abrir(unidades.find((u) => String(u.id) === editar.dataset.editar));
         }
 
         if (eliminar && confirm('¿Eliminar esta unidad?')) {

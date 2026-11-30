@@ -1,4 +1,7 @@
-// Pantalla 5.1: CRUD de insumos con filtros en vivo, paginación y modal, sin recargar la página
+/**
+ * I5 - Pantalla 5.1: 
+ * CRUD de insumos con filtros en vivo, paginacion y modal
+ */
 document.addEventListener('DOMContentLoaded', () => {
     const tabla = document.getElementById('tablaInsumos');
     const url = tabla.dataset.url;
@@ -81,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </tr>`;
     }
 
-    // Los filtros recargan desde la pag 1; el buscador espera a que termine de escribir
+    // Los filtros recargan desde la página 1; el buscador espera a que termine de escribir
     filtros.buscar.addEventListener('input', Zafiro.esperar(() => { pagina = 1; cargar(); }));
     filtros.categoria.addEventListener('change', () => { pagina = 1; cargar(); });
     filtros.activo.addEventListener('change', () => { pagina = 1; cargar(); });
@@ -165,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const desactivar = evento.target.closest('[data-desactivar]');
 
         if (editar) {
-            abrir(insumos.find((i) => i.id === Number(editar.dataset.editar)));
+            abrir(insumos.find((i) => String(i.id) === editar.dataset.editar));
         }
 
         if (desactivar && confirm('¿Desactivar este insumo? Ya no aparecerá en el Creador.')) {
