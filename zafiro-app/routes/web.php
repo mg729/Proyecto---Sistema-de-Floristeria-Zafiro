@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\PromocionController;
 use App\Http\Controllers\Admin\Modelo3dController;
 use App\Http\Controllers\Admin\PlantillaTarjetaController;
 use App\Http\Controllers\Cuenta\FechaEspecialController;
+use App\Http\Controllers\Admin\EmpleadoController;
 
 Route::get('/', function () {
     return view('pages.inicio');
@@ -56,3 +57,11 @@ Route::prefix('cuenta')
     });
 
 Route::view('/creador', 'creador.index')->name('creador');
+
+Route::middleware(['auth', 'rol:admin'])->prefix('admin/empleados')->name('admin.empleados.')->group(function () {
+    Route::get('/listar', [EmpleadoController::class, 'listar'])->name('listar');
+    Route::post('/', [EmpleadoController::class, 'guardar'])->name('guardar');
+    Route::get('/{empleado}', [EmpleadoController::class, 'mostrar'])->whereNumber('empleado')->name('mostrar');
+    Route::put('/{empleado}', [EmpleadoController::class, 'actualizar'])->whereNumber('empleado')->name('actualizar');
+    Route::patch('/{empleado}/estado', [EmpleadoController::class, 'cambiarEstado'])->whereNumber('empleado')->name('estado');
+});
