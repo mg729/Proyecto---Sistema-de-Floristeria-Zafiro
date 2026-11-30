@@ -88,8 +88,8 @@ class AuthController extends Controller
 
     private function rutaInicio(User $usuario): string
     {
-        $ruta = match ($usuario->rolSlug()) {
-            'admin' => 'admin.inicio',
+            $ruta = match ($usuario->rolSlug()) {
+            'admin' => 'panel.dashboard',
             'florista' => 'taller.tablero',
             'repartidor' => 'repartidor.panel',
             default => 'inicio',
