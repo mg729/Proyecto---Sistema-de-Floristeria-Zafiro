@@ -20,15 +20,26 @@ use App\Http\Controllers\Admin\UnidadMedidaController;
  * 
  * Nota: No existe aun InventarioController
  * 
- * Descomentar middleware para redirigir de nuevo al login
  */
 // I5 - Inventario (administracion)
 Route::prefix('admin')->name('admin.')
     ->middleware(['auth', 'rol:admin'])
     ->group(function () {
-        // Por ahora son vistas. Despues se cambian por sus controladores
-        Route::view('/insumos', 'taller.insumos.index')->name('insumos.index');
-        Route::view('/inventario', 'taller.inventario.index')->name('inventario.index');
+         // ->parameters(...) evita que Laravel arme el singular en ingles ({unidade})
+        Route::resource('unidades', UnidadMedidaController::class)
+            ->parameters(['unidades' => 'unidad'])
+            ->except(['create', 'show', 'edit']);
+
+        Route::resource('categorias-insumo', CategoriaInsumoController::class)
+            ->parameters(['categorias-insumo' => 'categoria'])
+            ->except(['create', 'show', 'edit']);
+
+        Route::resource('insumos', InsumoController::class)
+            ->parameters(['insumos' => 'insumo'])
+            ->except(['create', 'show', 'edit']);
+
+        Route::get('/inventario', [InventarioController::class, 'index'])->name('inventario.index');
+        Route::patch('/inventario/{inventario}', [InventarioController::class, 'update'])->name('inventario.update');
     });
 
 // I5 - Taller
