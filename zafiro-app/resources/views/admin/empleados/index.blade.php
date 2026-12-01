@@ -10,7 +10,7 @@
 @endpush
 
 @section('content')
-    <div id="empleados" data-url-listar="{{ route('admin.empleados.listar') }}" data-url-base="{{ url('admin/empleados') }}">
+        <div id="empleados" data-url-listar="{{ route('admin.empleados.listar') }}" data-url-base="{{ route('admin.empleados.listar') }}">
 
         <div class="emp-filtros mb-3">
             <div class="emp-filtro-buscar">

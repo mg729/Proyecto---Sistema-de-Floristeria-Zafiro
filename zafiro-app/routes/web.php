@@ -6,7 +6,6 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Cuenta\PerfilController;
-use App\Http\Controllers\Cuenta\DireccionController;
 
 // Integrante 2
 use App\Http\Controllers\CatalogoController;
@@ -37,7 +36,6 @@ use App\Http\Controllers\Admin\UnidadMedidaController;
 Route::prefix('admin')->name('admin.')
     ->middleware(['auth', 'rol:admin'])
     ->group(function () {
-         // ->parameters(...) evita que Laravel arme el singular en ingles ({unidade})
         Route::resource('unidades', UnidadMedidaController::class)
             ->parameters(['unidades' => 'unidad'])
             ->except(['create', 'show', 'edit']);
@@ -90,7 +88,7 @@ Route::get('/panel', [PanelController::class, 'index'])->name('panel.dashboard')
 /**
  * ****** Integrante 1 ******
  *
- * Acceso, registro y empleados
+ * Pantallas de acceso, empleados y perfil.
  */
 // I1 - Pantalla 1.1: iniciar sesión y crear cuenta (solo sin sesión)
 Route::middleware('guest')->group(function () {
@@ -99,33 +97,14 @@ Route::middleware('guest')->group(function () {
     Route::post('/registro', [AuthController::class, 'registro'])->middleware('throttle:5,1')->name('registro');
 });
 
-// I1 - Fetch: revisa si el correo está disponible al registrarse
-Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->middleware('throttle:30,1')->name('correo.disponible');
-
 // I1 - Cerrar sesión
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-
 // I1 - Pantalla 1.3: empleados (solo administrador)
-Route::middleware(['auth', 'rol:admin'])->prefix('admin/empleados')->name('admin.empleados.')->group(function () {
-    Route::get('/', [EmpleadoController::class, 'index'])->name('index');
-    Route::get('/listar', [EmpleadoController::class, 'listar'])->name('listar');
-    Route::post('/', [EmpleadoController::class, 'guardar'])->name('guardar');
-    Route::get('/{empleado}', [EmpleadoController::class, 'mostrar'])->whereNumber('empleado')->name('mostrar');
-    Route::put('/{empleado}', [EmpleadoController::class, 'actualizar'])->whereNumber('empleado')->name('actualizar');
-    Route::patch('/{empleado}/estado', [EmpleadoController::class, 'cambiarEstado'])->whereNumber('empleado')->name('estado');
-});
+Route::get('/admin/empleados', [EmpleadoController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.empleados.index');
 
-// I1 - Pantalla 1.2: perfil y libreta de direcciones (solo clientes)
-Route::middleware(['auth', 'cliente'])->prefix('cuenta')->name('cuenta.')->group(function () {
-    Route::get('/perfil', [PerfilController::class, 'index'])->name('perfil');
-    Route::put('/perfil', [PerfilController::class, 'actualizar'])->name('perfil.actualizar');
-    Route::get('/direcciones', [DireccionController::class, 'listar'])->name('direcciones.listar');
-    Route::post('/direcciones', [DireccionController::class, 'guardar'])->name('direcciones.guardar');
-    Route::put('/direcciones/{direccion}', [DireccionController::class, 'actualizar'])->whereNumber('direccion')->name('direcciones.actualizar');
-    Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'hacerPrincipal'])->whereNumber('direccion')->name('direcciones.principal');
-    Route::delete('/direcciones/{direccion}', [DireccionController::class, 'eliminar'])->whereNumber('direccion')->name('direcciones.eliminar');
-});
+// I1 - Pantalla 1.2: perfil del cliente
+Route::get('/cuenta/perfil', [PerfilController::class, 'index'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
 /** ==== Fin Integrante 1 ==== */
 
 

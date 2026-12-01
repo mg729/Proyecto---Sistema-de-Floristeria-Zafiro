@@ -2,6 +2,14 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// Integrante 1
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\EmpleadoController;
+use App\Http\Controllers\Cuenta\PerfilController;
+use App\Http\Controllers\Cuenta\DireccionController;
+
+// Otros integrantes
 use App\Http\Controllers\Admin\PromocionController;
 use App\Http\Controllers\Cuenta\FechaEspecialController;
 use App\Http\Controllers\CreadorController;
@@ -10,6 +18,33 @@ use App\Http\Controllers\Admin\InventarioController; //Agregado por I5
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
+
+
+/**
+ * ****** Integrante 1 ******
+ *
+ * Datos JSON para Fetch.
+ */
+Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->middleware('throttle:30,1')->name('correo.disponible');
+
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin/empleados')->name('admin.empleados.')->group(function () {
+    Route::get('/', [EmpleadoController::class, 'listar'])->name('listar');
+    Route::post('/', [EmpleadoController::class, 'guardar'])->name('guardar');
+    Route::get('/{empleado}', [EmpleadoController::class, 'mostrar'])->whereNumber('empleado')->name('mostrar');
+    Route::put('/{empleado}', [EmpleadoController::class, 'actualizar'])->whereNumber('empleado')->name('actualizar');
+    Route::patch('/{empleado}/estado', [EmpleadoController::class, 'cambiarEstado'])->whereNumber('empleado')->name('estado');
+});
+
+Route::middleware(['auth:sanctum', 'cliente'])->prefix('cuenta')->name('cuenta.')->group(function () {
+    Route::put('/perfil', [PerfilController::class, 'actualizar'])->name('perfil.actualizar');
+    Route::get('/direcciones', [DireccionController::class, 'listar'])->name('direcciones.listar');
+    Route::post('/direcciones', [DireccionController::class, 'guardar'])->name('direcciones.guardar');
+    Route::put('/direcciones/{direccion}', [DireccionController::class, 'actualizar'])->whereNumber('direccion')->name('direcciones.actualizar');
+    Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'hacerPrincipal'])->whereNumber('direccion')->name('direcciones.principal');
+    Route::delete('/direcciones/{direccion}', [DireccionController::class, 'eliminar'])->whereNumber('direccion')->name('direcciones.eliminar');
+});
+/** ==== Fin Integrante 1 ==== */
+
 
 
 //  I5 - Inventario
