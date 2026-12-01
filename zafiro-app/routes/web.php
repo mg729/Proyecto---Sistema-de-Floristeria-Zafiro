@@ -8,6 +8,11 @@ use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Cuenta\PerfilController;
 use App\Http\Controllers\Cuenta\DireccionController;
 
+// Integrante 2
+use App\Http\Controllers\CatalogoController;
+use App\Http\Controllers\InicioController;
+use App\Http\Controllers\PanelController;
+
 // Integrante 3
 use App\Http\Controllers\Admin\CuponController;
 use App\Http\Controllers\Admin\PromocionController;
@@ -27,15 +32,26 @@ use App\Http\Controllers\Admin\UnidadMedidaController;
  * 
  * Nota: No existe aun InventarioController
  * 
- * Descomentar middleware para redirigir de nuevo al login
  */
 // I5 - Inventario (administracion)
 Route::prefix('admin')->name('admin.')
     ->middleware(['auth', 'rol:admin'])
     ->group(function () {
-        // Por ahora son vistas. Despues se cambian por sus controladores
-        Route::view('/insumos', 'taller.insumos.index')->name('insumos.index');
-        Route::view('/inventario', 'taller.inventario.index')->name('inventario.index');
+         // ->parameters(...) evita que Laravel arme el singular en ingles ({unidade})
+        Route::resource('unidades', UnidadMedidaController::class)
+            ->parameters(['unidades' => 'unidad'])
+            ->except(['create', 'show', 'edit']);
+
+        Route::resource('categorias-insumo', CategoriaInsumoController::class)
+            ->parameters(['categorias-insumo' => 'categoria'])
+            ->except(['create', 'show', 'edit']);
+
+        Route::resource('insumos', InsumoController::class)
+            ->parameters(['insumos' => 'insumo'])
+            ->except(['create', 'show', 'edit']);
+
+        Route::get('/inventario', [InventarioController::class, 'index'])->name('inventario.index');
+        Route::patch('/inventario/{inventario}', [InventarioController::class, 'update'])->name('inventario.update');
     });
 
 // I5 - Taller
@@ -60,19 +76,14 @@ Route::prefix('repartidor')->name('repartidor.')
  * Páginas públicas y panel del administrador
  */
 // I2 - Inicio
-Route::get('/', function () {
-    return view('pages.inicio');
-})->name('inicio');
+Route::get('/', [InicioController::class, 'index'])->name('inicio');
+Route::get('/inicio/categorias', [InicioController::class, 'categorias'])->name('inicio.categorias');
 
 // I2 - Catálogo
-Route::get('/catalogo', function () {
-    return view('pages.catalogo');
-})->name('catalogo');
+Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalogo');
 
 // I2 - Panel del administrador
-Route::get('/panel', function () {
-    return view('panel.dashboard');
-})->name('panel.dashboard');
+Route::get('/panel', [PanelController::class, 'index'])->name('panel.dashboard');
 /** ==== Fin Integrante 2 ==== */
 
 
@@ -93,6 +104,7 @@ Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->m
 
 // I1 - Cerrar sesión
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
 
 // I1 - Pantalla 1.3: empleados (solo administrador)
 Route::middleware(['auth', 'rol:admin'])->prefix('admin/empleados')->name('admin.empleados.')->group(function () {

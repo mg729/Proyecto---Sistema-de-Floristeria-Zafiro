@@ -9,6 +9,7 @@
         <title>@yield('title', 'Floristería Zafiro')</title>
 
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
         <link href="{{ asset('css/zafiro.css') }}" rel="stylesheet">
         @stack('styles')
     </head>
@@ -28,19 +29,9 @@
 
                 <div class="collapse navbar-collapse" id="zfNavbarPublico">
                     <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
-                        <li class="nav-item"><a class="nav-link" href="{{ route('catalogo') }}">Arreglos</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['seccion' => 'ocasiones']) }}">Ocasiones</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['seccion' => 'creador']) }}">Creador</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['seccion' => 'visitanos']) }}">Visítanos</a></li>
-                        <li class="nav-item">
-                            <button class="btn btn-sm zf-boton-secundario d-inline-flex align-items-center gap-2" type="button" data-jardin-control aria-pressed="false" aria-label="Pausar animación de las flores" title="Pausar animación de las flores">
-                                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
-                                    <path class="zf-icono-pausa" d="M4 2h3v12H4zM9 2h3v12H9z"></path>
-                                    <path class="zf-icono-play" d="M4 2l10 6-10 6z"></path>
-                                </svg>
-                                <span data-jardin-control-texto>Pausar flores</span>
-                            </button>
-                        </li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('catalogo') }}">Catalogo</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('creador') }}">Creador</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('inicio') }}#visitanos">Visítanos</a></li>
 
                         @guest
                             @if (Route::has('login'))
@@ -50,11 +41,22 @@
                             @if ($esPersonalTienda)
                                 <li class="nav-item"><a class="nav-link" href="{{ route('panel.dashboard') }}">Panel</a></li>
                             @endif
-                            @if (Route::has('perfil'))
-                                <li class="nav-item"><a class="nav-link" href="{{ route('perfil') }}">Mi cuenta</a></li>
-                            @endif
-                            <li class="nav-item">
-                                <span class="nav-link disabled">{{ $usuarioAutenticado?->nombre ?? $usuarioAutenticado?->name ?? $usuarioAutenticado?->email }}</span>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    {{ $usuarioAutenticado?->nombre ?? $usuarioAutenticado?->name ?? $usuarioAutenticado?->email }}
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end zf-dropdown-usuario">
+                                    @if (Route::has('perfil'))
+                                        <li><a class="dropdown-item" href="{{ route('perfil') }}">Mi cuenta</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                    @endif
+                                    <li>
+                                        <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                            @csrf
+                                            <button type="submit" class="dropdown-item text-danger">Cerrar sesión</button>
+                                        </form>
+                                    </li>
+                                </ul>
                             </li>
                         @endguest
 
@@ -85,8 +87,8 @@
                         <h5 class="text-white">Explora</h5>
                         <ul class="list-unstyled mb-0">
                             <li><a class="link-light" href="{{ route('catalogo') }}">Catálogo floral</a></li>
-                            <li><a class="link-light" href="{{ route('inicio', ['seccion' => 'creador']) }}">Creador 3D</a></li>
-                            <li><a class="link-light" href="{{ route('inicio', ['seccion' => 'visitanos']) }}">Visítanos</a></li>
+                            <li><a class="link-light" href="{{ route('creador') }}">Creador 3D</a></li>
+                            <li><a class="link-light" href="{{ route('inicio') }}#visitanos">Visítanos</a></li>
                         </ul>
                     </div>
                     <div class="col-md-4">
