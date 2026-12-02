@@ -10,25 +10,28 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * I5 - Pantalla 5.2: tablero Kanban de preparacion.
+ * I5 - Pantalla 5.2: tablero Kanban de preparación.
  * Pendiente, En Armado y Listo van por arreglo (pedido_items.estado_preparacion);
  * En Ruta y Entregado van por pedido (estado del pedido).
+ * Se lee con DB::table porque los pedidos son tablas del I4 sin modelo todavía.
  */
 class TableroController extends Controller
 {
-    // Sin JSON: la vista con los filtros. Con JSON: las tarjetas de cada columna.
+    // web.php: la pantalla con los filtros
+    public function pantalla(Request $request)
+    {
+        return view('taller.tablero.index', [
+            'esFlorista' => $request->user()->rolSlug() === 'florista',
+            'tiendas' => Tienda::orderBy('nombre')->get(),
+            'floristas' => $this->floristas(),
+        ]);
+    }
+
+    // api.php: las tarjetas de cada columna en JSON
     public function index(Request $request)
     {
         $empleado = $request->user()->empleado;
         $esFlorista = $request->user()->rolSlug() === 'florista';
-
-        if (! $request->wantsJson()) {
-            return view('taller.tablero.index', [
-                'esFlorista' => $esFlorista,
-                'tiendas' => Tienda::orderBy('nombre')->get(),
-                'floristas' => $this->floristas(),
-            ]);
-        }
 
         $consulta = DB::table('pedido_items as i')
             ->join('pedidos as p', 'p.id', '=', 'i.pedido_id')
@@ -78,7 +81,7 @@ class TableroController extends Controller
         ]);
     }
 
-    // GET /taller/arreglos/{item}/receta: insumos que lleva el arreglo, para armarlo
+    // api.php · GET /api/taller/arreglos/{item}/receta: insumos que lleva el arreglo, para armarlo
     public function receta(Request $request, int $item)
     {
         $arreglo = DB::table('pedido_items as i')
@@ -87,7 +90,9 @@ class TableroController extends Controller
             ->select('i.*', 'p.codigo')
             ->first();
 
-        abort_if(! $arreglo, 404);
+        if (! $arreglo) {
+            return response()->json(['mensaje' => 'El arreglo no existe.'], 404);
+        }
 
         // El florista solo puede ver la receta de sus propios arreglos
         if ($request->user()->rolSlug() === 'florista' && (int) $arreglo->florista_id !== (int) $request->user()->empleado?->id) {

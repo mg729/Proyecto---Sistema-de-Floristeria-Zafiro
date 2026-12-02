@@ -10,21 +10,24 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * I5 - Panel del repartidor: entregas a domicilio de pedidos Pagados (por salir),
- * En ruta y Entregados. El repartidor ve las suyas y las pagadas que aún no tienen repartidor
+ * En ruta y Entregados. El repartidor ve las suyas y las pagadas que aún no tienen repartidor;
  * el admin ve todas. Se lee con DB::table porque las entregas son tablas del I4 sin modelo todavía.
  */
 class RepartidorController extends Controller
 {
+    // web.php: la pantalla
+    public function pantalla(Request $request)
+    {
+        return view('taller.repartidor.index', [
+            'esRepartidor' => $request->user()->rolSlug() === 'repartidor',
+            'tiendas' => Tienda::orderBy('nombre')->get(),
+        ]);
+    }
+
+    // api.php: las entregas de cada sección en JSON
     public function index(Request $request)
     {
         $esRepartidor = $request->user()->rolSlug() === 'repartidor';
-
-        if (! $request->wantsJson()) {
-            return view('taller.repartidor.index', [
-                'esRepartidor' => $esRepartidor,
-                'tiendas' => Tienda::orderBy('nombre')->get(),
-            ]);
-        }
 
         $miId = $request->user()->empleado?->id;
 
@@ -44,7 +47,7 @@ class RepartidorController extends Controller
             )
             ->orderBy('en.fecha_entrega');
 
-        // El repartidor ve las suyas y las pagadas que todavia no tienen repartidor
+        // El repartidor ve las suyas y las pagadas que todavía no tienen repartidor
         if ($esRepartidor) {
             $consulta->where(function ($q) use ($miId) {
                 $q->where('en.repartidor_id', $miId)
@@ -60,7 +63,7 @@ class RepartidorController extends Controller
 
         $entregas = $consulta->get();
 
-        // Los arreglos de cada pedido, para mostrar que se lleva
+        // Los arreglos de cada pedido, para mostrar qué se lleva
         $arreglos = DB::table('pedido_items')
             ->whereIn('pedido_id', $entregas->pluck('pedido_id'))
             ->get()
@@ -95,7 +98,7 @@ class RepartidorController extends Controller
         ]);
     }
 
-    // "18 nov -> Tarde"
+    // "18 nov · Tarde"
     private function textoEntrega(?string $fecha, ?string $turno): string
     {
         if (! $fecha) {
