@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Cuenta\PerfilController;
+use App\Http\Controllers\FacturaController;
 
 // Integrante 2
 use App\Http\Controllers\CatalogoController;
@@ -105,6 +106,9 @@ Route::get('/admin/empleados', [EmpleadoController::class, 'index'])->middleware
 
 // I1 - Pantalla 1.2: perfil del cliente
 Route::get('/cuenta/perfil', [PerfilController::class, 'index'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
+
+// I1 - Pantallas 6.1 y 6.2: ver, imprimir y tirilla de la factura
+Route::get('/facturas/{factura}', [FacturaController::class, 'mostrar'])->middleware('auth')->whereNumber('factura')->name('facturas.mostrar');
 /** ==== Fin Integrante 1 ==== */
 
 
