@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Cuenta\PerfilController;
 use App\Http\Controllers\Cuenta\DireccionController;
+use App\Http\Controllers\FacturaController;
 
 // Otros integrantes
 use App\Http\Controllers\Admin\PromocionController;
@@ -42,6 +43,12 @@ Route::middleware(['auth:sanctum', 'cliente'])->prefix('cuenta')->name('cuenta.'
     Route::put('/direcciones/{direccion}', [DireccionController::class, 'actualizar'])->whereNumber('direccion')->name('direcciones.actualizar');
     Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'hacerPrincipal'])->whereNumber('direccion')->name('direcciones.principal');
     Route::delete('/direcciones/{direccion}', [DireccionController::class, 'eliminar'])->whereNumber('direccion')->name('direcciones.eliminar');
+});
+
+// I1 - Historial y anulación de facturas (solo administrador)
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin/facturas')->name('admin.facturas.')->group(function () {
+    Route::get('/', [FacturaController::class, 'listar'])->name('listar');
+    Route::patch('/{factura}/anular', [FacturaController::class, 'anular'])->whereNumber('factura')->name('anular');
 });
 /** ==== Fin Integrante 1 ==== */
 

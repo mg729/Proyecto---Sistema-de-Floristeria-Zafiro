@@ -109,6 +109,9 @@ Route::get('/cuenta/perfil', [PerfilController::class, 'index'])->middleware(['a
 
 // I1 - Pantallas 6.1 y 6.2: ver, imprimir y tirilla de la factura
 Route::get('/facturas/{factura}', [FacturaController::class, 'mostrar'])->middleware('auth')->whereNumber('factura')->name('facturas.mostrar');
+
+// I1 - Pantalla 6.3: historial de facturas (solo administrador)
+Route::get('/admin/facturas', [FacturaController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('facturas.index');
 /** ==== Fin Integrante 1 ==== */
 
 
