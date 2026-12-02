@@ -24,6 +24,8 @@ use App\Http\Controllers\Admin\CategoriaInsumoController;
 use App\Http\Controllers\Admin\InsumoController;
 use App\Http\Controllers\Admin\InventarioController;
 use App\Http\Controllers\Admin\UnidadMedidaController;
+use App\Http\Controllers\Taller\RepartidorController;
+use App\Http\Controllers\Taller\TableroController;
 
 
 /**
