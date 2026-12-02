@@ -62,19 +62,19 @@ document.addEventListener('DOMContentLoaded', () => {
     function fila(i) {
         const color = Zafiro.colorSeguro(i.color_hex);
         const foto = i.imagen
-            ? `<img src="${storage}/${encodeURI(i.imagen)}" class="zf-miniatura" alt="">`
-            : '<div class="zf-foto" style="width:40px;height:40px">—</div>';
+            ? `<img src="${storage}/${encodeURI(i.imagen)}" class="tl-miniatura" alt="">`
+            : '<div class="tl-foto" style="width:40px;height:40px">—</div>';
 
         return `
             <tr>
                 <td>${foto}</td>
                 <td><code>${Zafiro.escaparHtml(i.sku)}</code></td>
-                <td>${color ? `<span class="zf-color" style="background:${color}"></span>` : ''}${Zafiro.escaparHtml(i.nombre)}</td>
+                <td>${color ? `<span class="tl-color" style="background:${color}"></span>` : ''}${Zafiro.escaparHtml(i.nombre)}</td>
                 <td>${Zafiro.escaparHtml(i.categoria?.nombre)}</td>
                 <td>${Zafiro.escaparHtml(i.unidad_medida?.abreviatura)}</td>
                 <td class="text-end">${Zafiro.dinero(i.precio_componente)}</td>
-                <td>${i.visible_en_creador ? '<span class="zf-chip">Sí</span>' : '<span class="zf-chip zf-chip-gris">No</span>'}</td>
-                <td>${i.activo ? '<span class="zf-chip zf-chip-verde">Activo</span>' : '<span class="zf-chip zf-chip-gris">Inactivo</span>'}</td>
+                <td>${i.visible_en_creador ? '<span class="tl-chip">Sí</span>' : '<span class="tl-chip tl-chip-gris">No</span>'}</td>
+                <td>${i.activo ? '<span class="tl-chip tl-chip-verde">Activo</span>' : '<span class="tl-chip tl-chip-gris">Inactivo</span>'}</td>
                 <td class="text-end text-nowrap">
                     <button class="btn btn-sm btn-suave" data-editar="${i.id}" title="Editar" aria-label="Editar"><i class="bi bi-pencil"></i></button>
                     ${i.activo

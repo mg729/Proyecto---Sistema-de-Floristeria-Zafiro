@@ -17,12 +17,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const minimo = Number(fila.stock_minimo);
 
         if (actual < minimo) {
-            return { clave: 'bajo', clase: 'zf-chip-rojo', texto: 'Bajo el mínimo' };
+            return { clave: 'bajo', clase: 'tl-chip-rojo', texto: 'Bajo el mínimo' };
         }
         if (actual <= minimo * 1.5) {
-            return { clave: 'cerca', clase: 'zf-chip-amarillo', texto: 'Cerca del mínimo' };
+            return { clave: 'cerca', clase: 'tl-chip-amarillo', texto: 'Cerca del mínimo' };
         }
-        return { clave: 'suficiente', clase: 'zf-chip-verde', texto: 'Suficiente' };
+        return { clave: 'suficiente', clase: 'tl-chip-verde', texto: 'Suficiente' };
     }
 
     async function cargar() {
@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>${Zafiro.escaparHtml(fila.insumo?.nombre)}</td>
                     <td class="text-end">${Zafiro.cantidad(fila.stock_actual)} ${Zafiro.escaparHtml(unidad)}</td>
                     <td class="text-end">${Zafiro.cantidad(fila.stock_minimo)}</td>
-                    <td><span class="zf-chip ${estado.clase}">${estado.texto}</span></td>
+                    <td><span class="tl-chip ${estado.clase}">${estado.texto}</span></td>
                     <td>${Zafiro.escaparHtml(fila.ubicacion)}</td>
                     <td class="text-end">
                         <button class="btn btn-sm btn-suave" data-editar="${fila.id}" title="Editar mínimo y ubicación" aria-label="Editar"><i class="bi bi-pencil"></i></button>
@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <li class="list-group-item bg-transparent">
                     <div class="d-flex justify-content-between align-items-center">
                         <strong>${Zafiro.escaparHtml(lote.insumo?.nombre)}</strong>
-                        <span class="zf-chip zf-chip-amarillo">${dias === 0 ? 'Hoy' : `${dias} día(s)`}</span>
+                        <span class="tl-chip tl-chip-amarillo">${dias === 0 ? 'Hoy' : `${dias} día(s)`}</span>
                     </div>
                     <div class="small">
                         ${Zafiro.escaparHtml(lote.codigo_lote)} · ${Zafiro.cantidad(lote.cantidad_disponible)} disponibles · vence ${fecha.toLocaleDateString('es-HN')}
