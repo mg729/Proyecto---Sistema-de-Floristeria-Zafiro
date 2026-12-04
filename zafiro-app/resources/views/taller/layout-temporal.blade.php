@@ -277,6 +277,24 @@
         .zf-tarjeta p { margin: 2px 0; }
         .zf-tarjeta .zf-chip { margin-top: 8px; }
         .zf-descripcion { margin-top: 8px !important; font-size: 14px; }
+
+        /* Muestra de color y foto pequeña en las tablas */
+        .zf-color {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 1px solid var(--zf-rosa-suave);
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
+        .zf-miniatura {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
     </style>
 </head>
 <body>
@@ -307,6 +325,12 @@
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('admin.inventario.*') ? 'active' : '' }}" href="{{ route('admin.inventario.index') }}">Inventario</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('admin.categorias-insumo.*') ? 'active' : '' }}" href="{{ route('admin.categorias-insumo.index') }}">Categorías</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('admin.unidades.*') ? 'active' : '' }}" href="{{ route('admin.unidades.index') }}">Unidades</a>
+                        </li>
                     @endif
                     @if (! $rol || in_array($rol, ['admin', 'repartidor']))
                         <li class="nav-item">
@@ -336,7 +360,11 @@
         @yield('contenido')
     </main>
 
+    {{-- Aquí aparecen los avisos de "guardado" o "error" --}}
+    <div id="zfAlertas" class="position-fixed top-0 end-0 p-3" style="z-index: 1100;"></div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('js/taller/utilidades.js') }}"></script>
     @stack('scripts')
 </body>
 </html>

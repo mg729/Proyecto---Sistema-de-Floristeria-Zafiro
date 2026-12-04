@@ -4,7 +4,7 @@
 
 @section('contenido')
 @php
-    // Datos de ejemplo. Despues vienen de pedido_items (arreglos) y de pedidos (ruta y entrega).
+    // Datos de ejemplo. En el Avance 3 vienen de pedido_items (arreglos) y de pedidos (ruta y entrega).
     // El florista solo verá sus arreglos; el administrador ve todo.
     $columnas = [
         'pendiente' => 'Pendiente',
