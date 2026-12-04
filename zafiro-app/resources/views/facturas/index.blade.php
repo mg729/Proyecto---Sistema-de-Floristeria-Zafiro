@@ -10,7 +10,7 @@
 @endpush
 
 @section('content')
-    <div id="facturas" data-url="{{ route('admin.facturas.listar') }}" data-url-ver="{{ url('facturas') }}">
+    <div id="facturas" data-url="{{ route('admin.facturas.index') }}" data-url-ver="{{ url('facturas') }}">
 
         <div class="emp-filtros mb-3">
             <div class="emp-filtro-buscar">

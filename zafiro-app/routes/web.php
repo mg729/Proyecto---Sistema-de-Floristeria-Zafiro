@@ -109,10 +109,10 @@ Route::get('/admin/empleados', [EmpleadoController::class, 'vista'])->middleware
 Route::get('/cuenta/perfil', [PerfilController::class, 'show'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
 
 // I1 - Pantallas 6.1 y 6.2: ver, imprimir y tirilla de la factura
-Route::get('/facturas/{factura}', [FacturaController::class, 'mostrar'])->middleware('auth')->whereNumber('factura')->name('facturas.mostrar');
+Route::get('/facturas/{factura}', [FacturaController::class, 'show'])->middleware('auth')->whereNumber('factura')->name('facturas.mostrar');
 
 // I1 - Pantalla 6.3: historial de facturas (solo administrador)
-Route::get('/admin/facturas', [FacturaController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('facturas.index');
+Route::get('/admin/facturas', [FacturaController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('facturas.index');
 
 // I1 - Configuración fiscal: empresa, puntos de emisión y CAI (solo administrador)
 Route::get('/admin/configuracion-fiscal', [ConfiguracionFiscalController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.configuracion-fiscal');

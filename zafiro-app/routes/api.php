@@ -43,9 +43,9 @@ Route::middleware(['auth:sanctum', 'cliente'])->prefix('cuenta')->name('cuenta.'
 });
 
 // I1 - Historial y anulación de facturas (solo administrador)
-Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin/facturas')->name('admin.facturas.')->group(function () {
-    Route::get('/', [FacturaController::class, 'listar'])->name('listar');
-    Route::patch('/{factura}/anular', [FacturaController::class, 'anular'])->whereNumber('factura')->name('anular');
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::apiResource('facturas', FacturaController::class)->only('index');
+    Route::patch('/facturas/{factura}/anular', [FacturaController::class, 'anular'])->whereNumber('factura')->name('facturas.anular');
 });
 
 // I1 - Configuración fiscal: empresa, puntos de emisión y CAI (solo administrador)

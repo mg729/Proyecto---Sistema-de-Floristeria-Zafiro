@@ -125,7 +125,11 @@ document.addEventListener('DOMContentLoaded', () => {
             resumen.textContent = `${datos.total} ${datos.total === 1 ? 'factura' : 'facturas'} · Total facturado L ${dinero.format(datos.total_facturado)}`;
             pintarPaginacion(datos.pagina, datos.ultima_pagina);
         } catch (error) {
-            cuerpoTabla.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No se pudo cargar el historial.</td></tr>';
+            const errores = error.estado === 422 ? Object.values(error.datos?.errors ?? {}) : [];
+            const mensaje = errores.length ? errores[0][0] : 'No se pudo cargar el historial.';
+            cuerpoTabla.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">${escapar(mensaje)}</td></tr>`;
+            resumen.textContent = '';
+            paginacion.innerHTML = '';
         }
     }
 

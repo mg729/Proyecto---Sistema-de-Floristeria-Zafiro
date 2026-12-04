@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\FacturacionException;
+use App\Http\Requests\AnularFacturaRequest;
+use App\Http\Requests\FiltroFacturaRequest;
 use App\Models\Factura;
 use App\Models\Tienda;
 use App\Services\FacturacionService;
@@ -13,51 +15,52 @@ use Illuminate\View\View;
 
 class FacturaController extends Controller
 {
-    public function index(): View
+    public function vista(): View
     {
         return view('facturas.index', [
             'tiendas' => Tienda::orderBy('nombre')->get(['id', 'nombre']),
         ]);
     }
 
-    public function listar(Request $request): JsonResponse
+    public function index(FiltroFacturaRequest $request): JsonResponse
     {
-        $buscar = trim((string) $request->query('buscar'));
+        $filtros = $request->validated();
+        $buscar = trim($filtros['buscar'] ?? '');
 
-        $consulta = DB::table('facturas')
-            ->join('autorizaciones_cai', 'autorizaciones_cai.id', '=', 'facturas.autorizacion_cai_id')
-            ->join('puntos_emision', 'puntos_emision.id', '=', 'autorizaciones_cai.punto_emision_id')
-            ->join('tiendas', 'tiendas.id', '=', 'puntos_emision.tienda_id')
+        $consulta = Factura::query()
             ->when($buscar !== '', function ($q) use ($buscar) {
-                $q->where(function ($c) use ($buscar) {
-                    $c->where('facturas.numero_factura', 'like', "%{$buscar}%")
-                        ->orWhere('facturas.cliente_nombre', 'like', "%{$buscar}%")
-                        ->orWhere('facturas.cliente_rtn', 'like', "%{$buscar}%");
+                $patron = '%' . addcslashes($buscar, '%_\\') . '%';
+
+                $q->where(function ($c) use ($patron) {
+                    $c->where('numero_factura', 'like', $patron)
+                        ->orWhere('cliente_nombre', 'like', $patron)
+                        ->orWhere('cliente_rtn', 'like', $patron);
                 });
             })
-            ->when($request->filled('desde'), fn ($q) => $q->whereDate('facturas.fecha_emision', '>=', $request->query('desde')))
-            ->when($request->filled('hasta'), fn ($q) => $q->whereDate('facturas.fecha_emision', '<=', $request->query('hasta')))
-            ->when($request->filled('tienda_id'), fn ($q) => $q->where('tiendas.id', $request->query('tienda_id')))
-            ->when($request->filled('estado'), fn ($q) => $q->where('facturas.estado', $request->query('estado')));
+            ->when($filtros['desde'] ?? null, fn ($q, $desde) => $q->whereDate('fecha_emision', '>=', $desde))
+            ->when($filtros['hasta'] ?? null, fn ($q, $hasta) => $q->whereDate('fecha_emision', '<=', $hasta))
+            ->when($filtros['tienda_id'] ?? null, fn ($q, $tiendaId) => $q->whereHas('autorizacionCai.puntoEmision', fn ($punto) => $punto->where('tienda_id', $tiendaId)))
+            ->when($filtros['estado'] ?? null, fn ($q, $estado) => $q->where('estado', $estado));
 
-        $totalFacturado = (clone $consulta)->where('facturas.estado', 'emitida')->sum('facturas.total');
+        $totalFacturado = (clone $consulta)->where('estado', 'emitida')->sum('total');
 
         $facturas = $consulta
-            ->orderByDesc('facturas.fecha_emision')
-            ->orderByDesc('facturas.id')
-            ->paginate(10, [
-                'facturas.id',
-                'facturas.numero_factura',
-                'facturas.fecha_emision',
-                'facturas.cliente_nombre',
-                'facturas.cliente_rtn',
-                'facturas.total',
-                'facturas.estado',
-                'tiendas.nombre as tienda',
-            ]);
+            ->with('autorizacionCai.puntoEmision.tienda:id,nombre')
+            ->orderByDesc('fecha_emision')
+            ->orderByDesc('id')
+            ->paginate(10);
 
         return response()->json([
-            'facturas' => $facturas->items(),
+            'facturas' => $facturas->getCollection()->map(fn (Factura $factura) => [
+                'id' => $factura->id,
+                'numero_factura' => $factura->numero_factura,
+                'fecha_emision' => $factura->fecha_emision->format('Y-m-d H:i:s'),
+                'cliente_nombre' => $factura->cliente_nombre,
+                'cliente_rtn' => $factura->cliente_rtn,
+                'total' => (float) $factura->total,
+                'estado' => $factura->estado,
+                'tienda' => $factura->autorizacionCai->puntoEmision->tienda->nombre,
+            ]),
             'pagina' => $facturas->currentPage(),
             'ultima_pagina' => $facturas->lastPage(),
             'total' => $facturas->total(),
@@ -65,19 +68,10 @@ class FacturaController extends Controller
         ]);
     }
 
-    public function anular(Request $request, Factura $factura, FacturacionService $servicio): JsonResponse
+    public function anular(AnularFacturaRequest $request, Factura $factura, FacturacionService $servicio): JsonResponse
     {
-        $request->validate(
-            ['motivo' => ['required', 'string', 'min:10', 'max:255']],
-            [
-                'motivo.required' => 'Escribe el motivo de la anulación.',
-                'motivo.min' => 'Explica el motivo con al menos 10 caracteres.',
-                'motivo.max' => 'El motivo no puede pasar de 255 caracteres.',
-            ]
-        );
-
         try {
-            $servicio->anular($factura, $request->motivo, $request->user()->empleado->id);
+            $servicio->anular($factura, $request->validated('motivo'), $request->user()->empleado->id);
         } catch (FacturacionException $e) {
             return response()->json(['mensaje' => $e->getMessage()], 422);
         }
@@ -85,7 +79,7 @@ class FacturaController extends Controller
         return response()->json(['mensaje' => "Factura {$factura->numero_factura} anulada."]);
     }
 
-    public function mostrar(Request $request, Factura $factura): View
+    public function show(Request $request, Factura $factura): View
     {
         $usuario = $request->user();
         $pedido = DB::table('pedidos')->where('id', $factura->pedido_id)->first(['codigo', 'cliente_id']);
