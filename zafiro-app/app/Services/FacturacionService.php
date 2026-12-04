@@ -100,6 +100,7 @@ class FacturacionService
             ->where('puntos_emision.activo', true)
             ->where('autorizaciones_cai.activo', true)
             ->where('tipos_documento_fiscal.codigo', '01')
+            ->whereColumn('autorizaciones_cai.ultimo_correlativo', '<', 'autorizaciones_cai.rango_final')
             ->whereDate('autorizaciones_cai.fecha_autorizacion', '<=', today())
             ->whereDate('autorizaciones_cai.fecha_limite_emision', '>=', today())
             ->orderBy('autorizaciones_cai.fecha_limite_emision')
