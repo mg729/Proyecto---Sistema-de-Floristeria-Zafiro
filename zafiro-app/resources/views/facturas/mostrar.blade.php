@@ -36,6 +36,9 @@
 
         <header class="fac-encabezado">
             <div>
+                @if ($empresa->logo)
+                    <img src="{{ asset('storage/' . $empresa->logo) }}" alt="{{ $empresa->nombre_comercial }}" style="height: 56px; margin-bottom: 0.5rem">
+                @endif
                 <h1 class="fac-marca">{{ $empresa->nombre_comercial }}</h1>
                 <p>{{ $empresa->razon_social }}</p>
                 <p>RTN {{ $empresa->rtn }}</p>
