@@ -4,7 +4,7 @@
 
 @section('contenido')
 @php
-    // Datos de ejemplo. Despues vienen de las entregas de pedidos Pagados o En ruta.
+    // Datos de ejemplo. En el Avance 3 vienen de las entregas de pedidos Pagados o En ruta.
     $entregas = [
         ['pedido' => 'PED-000098', 'estado' => 'Pagado', 'destinatario' => 'María Hernández', 'telefono' => '9999-0000', 'direccion' => 'Col. Palmira, casa 12', 'zona' => 'Palmira', 'turno' => 'Tarde', 'descripcion' => 'Ramo Rosas Rojas Premium', 'sorpresa' => true],
         ['pedido' => 'PED-000095', 'estado' => 'En ruta', 'destinatario' => 'Carlos Reyes', 'telefono' => '8888-1111', 'direccion' => 'Res. Las Uvas, bloque C', 'zona' => 'Las Uvas', 'turno' => 'Tarde', 'descripcion' => 'Caja Girasoles Estándar', 'sorpresa' => false],
