@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\ExcepcionAgendaController;
+use App\Http\Controllers\Admin\MetodoPagoController;
+use App\Http\Controllers\Admin\TurnoEntregaController;
+use App\Http\Controllers\Admin\ZonaController;
+use App\Http\Controllers\Cliente\CompraController;
 use Illuminate\Support\Facades\Route;
 
 // Integrante 1
@@ -31,9 +36,9 @@ use App\Http\Controllers\Admin\UnidadMedidaController;
 
 /**
  * ****** Integrante 5 ******
- * 
- * Nota: No existe aun InventarioController
- * 
+ *
+ * Nota: No existe aùn InventarioController
+ *
  */
 // I5 - Inventario (administracion)
 Route::prefix('admin')->name('admin.')
@@ -167,4 +172,23 @@ Route::redirect('/creador/entrar', '/creador')->middleware('auth')->name('creado
  *
  * Carrito, agenda, pedidos y pago
  */
+
+// I4 - Administración de la agenda de entregas (solo administrador)
+Route::prefix('admin')
+    ->name('admin.')
+    ->middleware(['auth', 'rol:admin'])
+    ->group(function () {
+        Route::get('/zonas', [ZonaController::class, 'pantalla'])->name('zonas.index');
+        Route::get('/turnos', [TurnoEntregaController::class, 'pantalla'])->name('turnos.index');
+        Route::get('/excepciones', [ExcepcionAgendaController::class, 'pantalla'])->name('excepciones.index');
+        Route::get('/metodos-pago', [MetodoPagoController::class, 'pantalla'])->name('metodos-pago.index');
+    });
+
+// I4 - Compra del cliente: carrito (4.1), checkout (4.2 y 4.3) y confirmación
+Route::middleware(['auth', 'cliente'])->group(function () {
+    Route::get('/carrito', [CompraController::class, 'carrito'])->name('carrito');
+    Route::get('/checkout', [CompraController::class, 'checkout'])->name('checkout');
+    Route::get('/pedido/{pedido}/confirmacion', [CompraController::class, 'confirmacion'])
+        ->whereNumber('pedido')->name('pedido.confirmacion');
+});
 /** ==== Fin Integrante 4 ==== */

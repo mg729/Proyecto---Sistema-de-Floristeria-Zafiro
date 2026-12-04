@@ -30,4 +30,9 @@ class Carrito extends Model
     {
         return $this->belongsTo(Tienda::class, 'tienda_id');
     }
+
+    public function cupon()
+    {
+        return $this->belongsTo(Cupon::class, 'cupon_id');
+    }
 }

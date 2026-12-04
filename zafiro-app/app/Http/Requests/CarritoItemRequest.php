@@ -27,7 +27,7 @@ class CarritoItemRequest extends FormRequest
             'tienda_id' => ['sometimes', 'exists:tiendas,id'],
             'variante_arreglo_id' => ['nullable', 'exists:variantes_arreglo,id', 'required_without:diseno_personalizado_id', 'prohibits:diseno_personalizado_id'],
             'diseno_personalizado_id' => ['nullable', 'exists:disenos_personalizados,id', 'required_without:variante_arreglo_id', 'prohibits:variante_arreglo_id'],
-            'cantidad' => ['required', 'integer', 'min:1'],
+            'cantidad' => ['required', 'integer', 'min:1', 'max:99'],
         ];
     }
 }

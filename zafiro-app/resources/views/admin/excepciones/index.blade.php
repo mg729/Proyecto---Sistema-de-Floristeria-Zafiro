@@ -1,90 +1,82 @@
-@extends('layouts.app')
+@extends('layouts.admin')
+
+@section('title', 'Excepciones de agenda · Floristería Zafiro')
+@section('titulo', 'Excepciones de agenda')
+@section('subtitulo', 'Feriados, 14 de febrero y días con otro cupo')
 
 @section('content')
-    <div class="container py-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2>Excepciones de Agenda</h2>
-            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalExcepcion" onclick="abrirModalExcepcion()">Nueva Excepción</button>
-        </div>
-
-        <div id="alertaAgenda"></div>
-
-        <div class="table-responsive">
-            <table class="table table-bordered align-middle" id="tablaExcepciones">
-                <thead>
-                <tr>
-                    <th>Fecha</th>
-                    <th>Tienda</th>
-                    <th>Turno</th>
-                    <th>Motivo</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                </tr>
-                </thead>
-                <tbody>
-                @foreach($excepciones as $exc)
-                    <tr data-id="{{ $exc->id }}">
-                        <td>{{ $exc->fecha }}</td>
-                        <td>{{ $exc->tienda->nombre ?? '-' }}</td>
-                        <td>{{ $exc->turno->nombre ?? '-' }}</td>
-                        <td>{{ $exc->motivo }}</td>
-                        <td>{{ $exc->activo ? 'Activa' : 'Inactiva' }}</td>
-                        <td>
-                            <button class="btn btn-sm btn-warning" onclick='editarExcepcion(@json($exc))'>Editar</button>
-                            <button class="btn btn-sm btn-danger" onclick="desactivarRegistro('/admin/excepciones/{{ $exc->id }}', 'tablaExcepciones')">Desactivar</button>
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
-        </div>
+    <div class="d-flex justify-content-end mb-3">
+        <button type="button" class="btn zf-boton-principal" data-nuevo="#modalExcepcion">Nueva excepción</button>
     </div>
 
-    <div class="modal fade" id="modalExcepcion" tabindex="-1">
-        <div class="modal-dialog">
-            <form id="formExcepcion" class="modal-content" data-url="/admin/excepciones">
+    <div id="alertaAgenda"></div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle zf-tabla-admin" id="tablaExcepciones" data-url="{{ route('api.admin.excepciones.index') }}">
+            <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Tienda</th>
+                <th>Turno</th>
+                <th>Cupo ese día</th>
+                <th>Motivo</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr><td colspan="6" class="text-center text-muted">Cargando…</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="modal fade zf-modal" id="modalExcepcion" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="formExcepcion" class="modal-content" data-tabla="tablaExcepciones" data-url="{{ route('api.admin.excepciones.index') }}" novalidate>
                 <div class="modal-header">
-                    <h5 class="modal-title">Excepción de Agenda</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title">Excepción de agenda</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Tienda</label>
-                        <select name="tienda_id" class="form-select" required>
-                            @foreach($tiendas as $t)
+                        <label class="form-label" for="excTienda">Tienda</label>
+                        <select id="excTienda" name="tienda_id" class="form-select" required>
+                            @foreach ($tiendas as $t)
                                 <option value="{{ $t->id }}">{{ $t->nombre }}</option>
                             @endforeach
                         </select>
                         <div class="invalid-feedback"></div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Turno</label>
-                        <select name="turno_entrega_id" class="form-select" required>
-                            @foreach($turnos as $tr)
+                        <label class="form-label" for="excTurno">Turno</label>
+                        <select id="excTurno" name="turno_entrega_id" class="form-select" required>
+                            @foreach ($turnos as $tr)
                                 <option value="{{ $tr->id }}">{{ $tr->nombre }}</option>
                             @endforeach
                         </select>
                         <div class="invalid-feedback"></div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Fecha</label>
-                        <input type="date" name="fecha" class="form-control" required>
-                        <div class="invalid-feedback"></div>
+                    <div class="row">
+                        <div class="col mb-3">
+                            <label class="form-label" for="excFecha">Fecha</label>
+                            <input type="date" id="excFecha" name="fecha" class="form-control" required>
+                            <div class="invalid-feedback"></div>
+                        </div>
+                        <div class="col mb-3">
+                            <label class="form-label" for="excCupo">Cupo ese día</label>
+                            <input type="number" id="excCupo" min="0" max="500" name="cupo_maximo" class="form-control" required>
+                            <div class="form-text">0 cierra el turno ese día.</div>
+                            <div class="invalid-feedback"></div>
+                        </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Motivo</label>
-                        <input type="text" name="motivo" class="form-control" required>
+                        <label class="form-label" for="excMotivo">Motivo</label>
+                        <input type="text" id="excMotivo" name="motivo" class="form-control" maxlength="150" required>
                         <div class="invalid-feedback"></div>
-                    </div>
-                    <div class="form-check">
-                        <input type="hidden" name="activo" value="0">
-                        <input type="checkbox" name="activo" value="1" class="form-check-input" id="excActivo" checked>
-                        <label class="form-check-label" for="excActivo">Activo</label>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Guardar</button>
+                    <button type="button" class="btn zf-boton-secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn zf-boton-principal">Guardar</button>
                 </div>
             </form>
         </div>
