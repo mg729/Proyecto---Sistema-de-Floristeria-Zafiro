@@ -38,12 +38,9 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin/empleados')->nam
 });
 
 Route::middleware(['auth:sanctum', 'cliente'])->prefix('cuenta')->name('cuenta.')->group(function () {
-    Route::put('/perfil', [PerfilController::class, 'actualizar'])->name('perfil.actualizar');
-    Route::get('/direcciones', [DireccionController::class, 'listar'])->name('direcciones.listar');
-    Route::post('/direcciones', [DireccionController::class, 'guardar'])->name('direcciones.guardar');
-    Route::put('/direcciones/{direccion}', [DireccionController::class, 'actualizar'])->whereNumber('direccion')->name('direcciones.actualizar');
-    Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'hacerPrincipal'])->whereNumber('direccion')->name('direcciones.principal');
-    Route::delete('/direcciones/{direccion}', [DireccionController::class, 'eliminar'])->whereNumber('direccion')->name('direcciones.eliminar');
+    Route::put('/perfil', [PerfilController::class, 'update'])->name('perfil.update');
+    Route::apiResource('direcciones', DireccionController::class)->except('show')->parameters(['direcciones' => 'direccion']);
+    Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'principal'])->whereNumber('direccion')->name('direcciones.principal');
 });
 
 // I1 - Historial y anulación de facturas (solo administrador)

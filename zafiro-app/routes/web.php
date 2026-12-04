@@ -106,7 +106,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::get('/admin/empleados', [EmpleadoController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.empleados.index');
 
 // I1 - Pantalla 1.2: perfil del cliente
-Route::get('/cuenta/perfil', [PerfilController::class, 'index'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
+Route::get('/cuenta/perfil', [PerfilController::class, 'show'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
 
 // I1 - Pantallas 6.1 y 6.2: ver, imprimir y tirilla de la factura
 Route::get('/facturas/{factura}', [FacturaController::class, 'mostrar'])->middleware('auth')->whereNumber('factura')->name('facturas.mostrar');

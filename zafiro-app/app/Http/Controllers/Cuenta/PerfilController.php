@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Cuenta;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PerfilRequest;
+use App\Models\Zona;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -11,15 +12,14 @@ use Illuminate\View\View;
 
 class PerfilController extends Controller
 {
-    public function index(Request $request): View
+    public function show(Request $request): View
     {
-        $zonas = DB::table('zonas')
-            ->join('municipios', 'municipios.id', '=', 'zonas.municipio_id')
-            ->where('zonas.activo', true)
-            ->whereIn('zonas.id', DB::table('tarifas_envio')->where('activo', true)->select('zona_id'))
-            ->orderBy('municipios.nombre')
-            ->orderBy('zonas.nombre')
-            ->get(['zonas.id', 'zonas.nombre', 'municipios.nombre as municipio']);
+        $zonas = Zona::with('municipio:id,nombre')
+            ->where('activo', true)
+            ->whereHas('tarifas', fn ($tarifa) => $tarifa->where('activo', true))
+            ->orderBy('nombre')
+            ->get()
+            ->sortBy('municipio.nombre');
 
         return view('cuenta.perfil', [
             'usuario' => $request->user(),
@@ -28,7 +28,7 @@ class PerfilController extends Controller
         ]);
     }
 
-    public function actualizar(PerfilRequest $request): JsonResponse
+    public function update(PerfilRequest $request): JsonResponse
     {
         $usuario = $request->user();
 
