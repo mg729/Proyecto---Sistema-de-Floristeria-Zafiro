@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\ConfiguracionFiscalController;
 use App\Http\Controllers\Admin\EmpleadoController;
+use App\Http\Controllers\Cuenta\HistorialPedidoController;
 use App\Http\Controllers\Cuenta\PerfilController;
 use App\Http\Controllers\FacturaController;
 
@@ -107,6 +108,9 @@ Route::get('/admin/empleados', [EmpleadoController::class, 'vista'])->middleware
 
 // I1 - Pantalla 1.2: perfil del cliente
 Route::get('/cuenta/perfil', [PerfilController::class, 'show'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
+
+// I1 - Pantalla 1.2: mis pedidos con su seguimiento (solo clientes)
+Route::get('/cuenta/pedidos', [HistorialPedidoController::class, 'vista'])->middleware(['auth', 'cliente'])->name('cuenta.pedidos');
 
 // I1 - Pantallas 6.1 y 6.2: ver, imprimir y tirilla de la factura
 Route::get('/facturas/{factura}', [FacturaController::class, 'show'])->middleware('auth')->whereNumber('factura')->name('facturas.mostrar');

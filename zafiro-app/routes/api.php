@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\EmpresaController;
 use App\Http\Controllers\Admin\PuntoEmisionController;
 use App\Http\Controllers\Cuenta\PerfilController;
 use App\Http\Controllers\Cuenta\DireccionController;
+use App\Http\Controllers\Cuenta\FotoPerfilController;
+use App\Http\Controllers\Cuenta\HistorialPedidoController;
 use App\Http\Controllers\FacturaController;
 
 // Otros integrantes
@@ -38,8 +40,11 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.'
 
 Route::middleware(['auth:sanctum', 'cliente'])->prefix('cuenta')->name('cuenta.')->group(function () {
     Route::put('/perfil', [PerfilController::class, 'update'])->name('perfil.update');
+    Route::put('/perfil/foto', [FotoPerfilController::class, 'update'])->name('perfil.foto.update');
+    Route::delete('/perfil/foto', [FotoPerfilController::class, 'destroy'])->name('perfil.foto.destroy');
     Route::apiResource('direcciones', DireccionController::class)->except('show')->parameters(['direcciones' => 'direccion']);
     Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'principal'])->whereNumber('direccion')->name('direcciones.principal');
+    Route::apiResource('pedidos', HistorialPedidoController::class)->only(['index', 'show'])->middleware('throttle:60,1');
 });
 
 // I1 - Historial y anulación de facturas (solo administrador)

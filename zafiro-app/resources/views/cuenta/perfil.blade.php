@@ -6,6 +6,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/perfil.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/foto-perfil.css') }}" rel="stylesheet">
 @endpush
 
 @section('content')
@@ -14,7 +15,20 @@
         data-url-direcciones="{{ route('cuenta.direcciones.index') }}">
 
         <section class="prf-portada mb-4">
-            <div class="prf-avatar" id="prf-iniciales">{{ mb_strtoupper(mb_substr($usuario->nombre, 0, 1) . mb_substr($usuario->apellido, 0, 1)) }}</div>
+            <div class="fp-zona" id="fp-zona" data-url="{{ route('cuenta.perfil.foto.update') }}">
+                <div class="prf-avatar">
+                    <img id="prf-foto" src="{{ $usuario->foto_perfil ? asset('storage/' . $usuario->foto_perfil) : '' }}" alt="Tu foto de perfil" @class(['d-none' => ! $usuario->foto_perfil])>
+                    <span id="prf-iniciales" @class(['d-none' => $usuario->foto_perfil])>{{ mb_strtoupper(mb_substr($usuario->nombre, 0, 1) . mb_substr($usuario->apellido, 0, 1)) }}</span>
+                    <span class="fp-cargando d-none" id="fp-cargando"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span></span>
+                </div>
+                <button type="button" class="fp-boton fp-boton--cambiar" id="btn-cambiar-foto" title="Cambiar foto" aria-label="Cambiar foto de perfil">
+                    <i class="bi bi-camera"></i>
+                </button>
+                <button type="button" class="fp-boton fp-boton--quitar" id="btn-quitar-foto" title="Quitar foto" aria-label="Quitar foto de perfil" @if (! $usuario->foto_perfil) hidden @endif>
+                    <i class="bi bi-trash"></i>
+                </button>
+                <input type="file" class="d-none" id="campo-foto" accept="image/jpeg,image/png,image/webp">
+            </div>
             <div class="prf-portada-texto">
                 <p class="prf-saludo">Hola,</p>
                 <h1 class="prf-nombre" id="prf-nombre">{{ $usuario->nombre }} {{ $usuario->apellido }}</h1>
@@ -203,4 +217,5 @@
 
 @push('scripts')
     <script src="{{ asset('js/perfil.js') }}" defer></script>
+    <script src="{{ asset('js/foto-perfil.js') }}" defer></script>
 @endpush
