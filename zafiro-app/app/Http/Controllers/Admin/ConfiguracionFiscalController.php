@@ -45,6 +45,15 @@ class ConfiguracionFiscalController extends Controller
         ]);
     }
 
+    public function eliminarLogo(AlmacenamientoSeguroService $almacenamiento): JsonResponse
+    {
+        $empresa = Empresa::firstOrFail();
+        $almacenamiento->eliminar($empresa->logo);
+        $empresa->update(['logo' => null]);
+
+        return response()->json(['mensaje' => 'Logo eliminado.']);
+    }
+
     public function puntos(): JsonResponse
     {
         $puntos = PuntoEmision::with('tienda:id,nombre,codigo_establecimiento')

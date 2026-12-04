@@ -55,6 +55,7 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin/facturas')->name
 // I1 - Configuración fiscal: empresa, puntos de emisión y CAI (solo administrador)
 Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->controller(ConfiguracionFiscalController::class)->group(function () {
     Route::put('/empresa', 'actualizarEmpresa')->name('empresa.actualizar');
+    Route::delete('/empresa/logo', 'eliminarLogo')->name('empresa.logo.eliminar');
     Route::get('/puntos-emision', 'puntos')->name('puntos.listar');
     Route::post('/puntos-emision', 'guardarPunto')->name('puntos.guardar');
     Route::put('/puntos-emision/{punto}', 'actualizarPunto')->whereNumber('punto')->name('puntos.actualizar');
