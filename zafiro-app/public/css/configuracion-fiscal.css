@@ -1,0 +1,124 @@
+.cf-logo {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 0.75rem;
+    border-radius: 20px;
+}
+
+.cf-logo img {
+    width: 100%;
+    height: 100%;
+    padding: 0.85rem;
+    object-fit: contain;
+    border: 1.5px solid #EFE3E1;
+    border-radius: 20px;
+    background: #FFFFFF;
+    box-shadow: 0 14px 28px -22px rgba(56, 90, 48, 0.6);
+}
+
+.cf-logo-vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    width: 100%;
+    height: 100%;
+    border: 2px dashed #F3B4BF;
+    border-radius: 20px;
+    background: #FFF8F6;
+    color: #A83648;
+    font-weight: 600;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.cf-logo-vacio i {
+    font-size: 2.2rem;
+}
+
+.cf-logo-vacio small {
+    color: #8A7A78;
+    font-weight: 400;
+}
+
+.cf-logo-vacio:hover,
+.cf-logo-vacio:focus-visible {
+    border-color: #C4455A;
+    background: #FFF0F2;
+    transform: translateY(-2px);
+}
+
+.cf-logo-pendiente {
+    position: absolute;
+    top: -0.55rem;
+    right: -0.55rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: #385A30;
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.cf-logo-acciones {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.cf-barra {
+    margin-bottom: 1rem;
+}
+
+.cf-barra .emp-buscador {
+    flex: 1 1 260px;
+}
+
+.cf-segmentos {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1.5px solid #EFE3E1;
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+.cf-segmentos button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #6F5F5D;
+    font-weight: 500;
+    transition: background 0.2s, color 0.2s;
+}
+
+.cf-segmentos button:hover {
+    background: #FFF4F5;
+    color: #A83648;
+}
+
+.cf-segmentos button span {
+    min-width: 1.5rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: #F8CDD4;
+    color: #A83648;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.cf-segmentos button[aria-pressed="true"] {
+    background: #C4455A;
+    color: #FFFFFF;
+    box-shadow: 0 8px 16px -10px rgba(196, 69, 90, 0.9);
+}
+
+.cf-segmentos button[aria-pressed="true"] span {
+    background: rgba(255, 255, 255, 0.25);
+    color: #FFFFFF;
+}

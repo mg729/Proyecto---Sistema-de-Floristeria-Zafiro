@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Cuenta;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DireccionRequest;
+use App\Models\Cliente;
 use App\Models\Direccion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,43 +12,41 @@ use Illuminate\Support\Facades\DB;
 
 class DireccionController extends Controller
 {
-    public function listar(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(['direcciones' => $this->direcciones($request)]);
+        return response()->json(['direcciones' => $this->direcciones($request->user()->cliente)]);
     }
 
-    public function guardar(DireccionRequest $request): JsonResponse
+    public function store(DireccionRequest $request): JsonResponse
     {
-        $clienteId = $request->user()->cliente->id;
+        $cliente = $request->user()->cliente;
 
-        DB::transaction(function () use ($request, $clienteId) {
-            $esLaPrimera = ! Direccion::where('cliente_id', $clienteId)->exists();
-            $principal = $esLaPrimera || $request->boolean('es_principal');
+        DB::transaction(function () use ($request, $cliente) {
+            $principal = ! $cliente->direcciones()->exists() || $request->boolean('es_principal');
 
             if ($principal) {
-                Direccion::where('cliente_id', $clienteId)->update(['es_principal' => false]);
+                $cliente->direcciones()->update(['es_principal' => false]);
             }
 
-            Direccion::create([
+            $cliente->direcciones()->create([
                 ...$this->datos($request),
-                'cliente_id' => $clienteId,
                 'es_principal' => $principal,
             ]);
         });
 
         return response()->json([
             'mensaje' => 'Dirección agregada.',
-            'direcciones' => $this->direcciones($request),
+            'direcciones' => $this->direcciones($cliente),
         ], 201);
     }
 
-    public function actualizar(DireccionRequest $request, Direccion $direccion): JsonResponse
+    public function update(DireccionRequest $request, Direccion $direccion): JsonResponse
     {
-        $this->verificarDueno($request, $direccion);
+        $cliente = $this->duenoDe($request, $direccion);
 
-        DB::transaction(function () use ($request, $direccion) {
+        DB::transaction(function () use ($request, $direccion, $cliente) {
             if ($request->boolean('es_principal')) {
-                Direccion::where('cliente_id', $direccion->cliente_id)->update(['es_principal' => false]);
+                $cliente->direcciones()->update(['es_principal' => false]);
             }
 
             $direccion->update([
@@ -58,47 +57,51 @@ class DireccionController extends Controller
 
         return response()->json([
             'mensaje' => 'Dirección actualizada.',
-            'direcciones' => $this->direcciones($request),
+            'direcciones' => $this->direcciones($cliente),
         ]);
     }
 
-    public function hacerPrincipal(Request $request, Direccion $direccion): JsonResponse
+    public function principal(Request $request, Direccion $direccion): JsonResponse
     {
-        $this->verificarDueno($request, $direccion);
+        $cliente = $this->duenoDe($request, $direccion);
 
-        DB::transaction(function () use ($direccion) {
-            Direccion::where('cliente_id', $direccion->cliente_id)->update(['es_principal' => false]);
+        DB::transaction(function () use ($direccion, $cliente) {
+            $cliente->direcciones()->update(['es_principal' => false]);
             $direccion->update(['es_principal' => true]);
         });
 
         return response()->json([
             'mensaje' => "«{$direccion->alias}» es ahora tu dirección principal.",
-            'direcciones' => $this->direcciones($request),
+            'direcciones' => $this->direcciones($cliente),
         ]);
     }
 
-    public function eliminar(Request $request, Direccion $direccion): JsonResponse
+    public function destroy(Request $request, Direccion $direccion): JsonResponse
     {
-        $this->verificarDueno($request, $direccion);
+        $cliente = $this->duenoDe($request, $direccion);
 
-        DB::transaction(function () use ($direccion) {
+        DB::transaction(function () use ($direccion, $cliente) {
             $eraPrincipal = $direccion->es_principal;
             $direccion->delete();
 
             if ($eraPrincipal) {
-                Direccion::where('cliente_id', $direccion->cliente_id)->orderBy('id')->first()?->update(['es_principal' => true]);
+                $cliente->direcciones()->orderBy('id')->first()?->update(['es_principal' => true]);
             }
         });
 
         return response()->json([
             'mensaje' => 'Dirección eliminada.',
-            'direcciones' => $this->direcciones($request),
+            'direcciones' => $this->direcciones($cliente),
         ]);
     }
 
-    private function verificarDueno(Request $request, Direccion $direccion): void
+    private function duenoDe(Request $request, Direccion $direccion): Cliente
     {
-        abort_unless((int) $direccion->cliente_id === (int) $request->user()->cliente->id, 404);
+        $cliente = $request->user()->cliente;
+
+        abort_unless((int) $direccion->cliente_id === (int) $cliente->id, 404);
+
+        return $cliente;
     }
 
     private function datos(DireccionRequest $request): array
@@ -106,28 +109,25 @@ class DireccionController extends Controller
         return $request->only(['alias', 'zona_id', 'nombre_contacto', 'telefono_contacto', 'direccion_exacta', 'referencias']);
     }
 
-    private function direcciones(Request $request): array
+    private function direcciones(Cliente $cliente): array
     {
-        return DB::table('direcciones')
-            ->join('zonas', 'zonas.id', '=', 'direcciones.zona_id')
-            ->join('municipios', 'municipios.id', '=', 'zonas.municipio_id')
-            ->where('direcciones.cliente_id', $request->user()->cliente->id)
-            ->whereNull('direcciones.deleted_at')
-            ->orderByDesc('direcciones.es_principal')
-            ->orderBy('direcciones.alias')
-            ->get([
-                'direcciones.id',
-                'direcciones.alias',
-                'direcciones.zona_id',
-                'zonas.nombre as zona',
-                'municipios.nombre as municipio',
-                'direcciones.nombre_contacto',
-                'direcciones.telefono_contacto',
-                'direcciones.direccion_exacta',
-                'direcciones.referencias',
-                'direcciones.es_principal',
+        return $cliente->direcciones()
+            ->with('zona.municipio')
+            ->orderByDesc('es_principal')
+            ->orderBy('alias')
+            ->get()
+            ->map(fn (Direccion $direccion) => [
+                'id' => $direccion->id,
+                'alias' => $direccion->alias,
+                'zona_id' => $direccion->zona_id,
+                'zona' => $direccion->zona->nombre,
+                'municipio' => $direccion->zona->municipio->nombre,
+                'nombre_contacto' => $direccion->nombre_contacto,
+                'telefono_contacto' => $direccion->telefono_contacto,
+                'direccion_exacta' => $direccion->direccion_exacta,
+                'referencias' => $direccion->referencias,
+                'es_principal' => $direccion->es_principal,
             ])
-            ->map(fn ($direccion) => [...(array) $direccion, 'es_principal' => (bool) $direccion->es_principal])
             ->all();
     }
 }

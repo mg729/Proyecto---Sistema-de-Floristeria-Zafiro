@@ -16,7 +16,7 @@ use Illuminate\View\View;
 
 class EmpleadoController extends Controller
 {
-    public function index(): View
+    public function vista(): View
     {
         return view('admin.empleados.index', [
             'roles' => Rol::orderBy('nombre')->get(['id', 'nombre', 'slug']),
@@ -24,7 +24,7 @@ class EmpleadoController extends Controller
         ]);
     }
 
-    public function listar(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $buscar = trim((string) $request->query('buscar'));
 
@@ -53,12 +53,12 @@ class EmpleadoController extends Controller
         ]);
     }
 
-    public function mostrar(Empleado $empleado): JsonResponse
+    public function show(Empleado $empleado): JsonResponse
     {
         return response()->json($this->formato($empleado->load(['user', 'rol', 'tienda'])));
     }
 
-    public function guardar(EmpleadoRequest $request): JsonResponse
+    public function store(EmpleadoRequest $request): JsonResponse
     {
         $empleado = DB::transaction(function () use ($request) {
             $usuario = User::create([
@@ -86,7 +86,7 @@ class EmpleadoController extends Controller
         ], 201);
     }
 
-    public function actualizar(EmpleadoRequest $request, Empleado $empleado): JsonResponse
+    public function update(EmpleadoRequest $request, Empleado $empleado): JsonResponse
     {
         DB::transaction(function () use ($request, $empleado) {
             $datosUsuario = $request->only(['nombre', 'apellido', 'email', 'telefono']);
@@ -106,7 +106,7 @@ class EmpleadoController extends Controller
         ]);
     }
 
-    public function cambiarEstado(Request $request, Empleado $empleado): JsonResponse
+    public function estado(Request $request, Empleado $empleado): JsonResponse
     {
         if ($empleado->user_id === $request->user()->id) {
             return response()->json(['mensaje' => 'No puedes desactivar tu propia cuenta.'], 422);

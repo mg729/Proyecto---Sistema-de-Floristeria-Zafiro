@@ -10,8 +10,8 @@
 
 @section('content')
     <div class="prf container py-4 py-lg-5" id="perfil"
-        data-url-perfil="{{ route('cuenta.perfil.actualizar') }}"
-        data-url-direcciones="{{ route('cuenta.direcciones.listar') }}">
+        data-url-perfil="{{ route('cuenta.perfil.update') }}"
+        data-url-direcciones="{{ route('cuenta.direcciones.index') }}">
 
         <section class="prf-portada mb-4">
             <div class="prf-avatar" id="prf-iniciales">{{ mb_strtoupper(mb_substr($usuario->nombre, 0, 1) . mb_substr($usuario->apellido, 0, 1)) }}</div>
@@ -139,7 +139,7 @@
                     <label class="form-label" for="direccion-zona">Colonia o zona</label>
                     <select class="form-select" id="direccion-zona" name="zona_id">
                         <option value="">Elige dónde está</option>
-                        @foreach ($zonas->groupBy('municipio') as $municipio => $grupo)
+                        @foreach ($zonas->groupBy('municipio.nombre') as $municipio => $grupo)
                             <optgroup label="{{ $municipio }}">
                                 @foreach ($grupo as $zona)
                                     <option value="{{ $zona->id }}">{{ $zona->nombre }}</option>
