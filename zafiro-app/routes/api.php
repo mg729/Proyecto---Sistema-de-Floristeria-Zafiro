@@ -5,8 +5,10 @@ use Illuminate\Support\Facades\Route;
 
 // Integrante 1
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\Admin\ConfiguracionFiscalController;
+use App\Http\Controllers\Admin\AutorizacionCaiController;
 use App\Http\Controllers\Admin\EmpleadoController;
+use App\Http\Controllers\Admin\EmpresaController;
+use App\Http\Controllers\Admin\PuntoEmisionController;
 use App\Http\Controllers\Cuenta\PerfilController;
 use App\Http\Controllers\Cuenta\DireccionController;
 use App\Http\Controllers\FacturaController;
@@ -47,17 +49,15 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin/facturas')->name
 });
 
 // I1 - Configuración fiscal: empresa, puntos de emisión y CAI (solo administrador)
-Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->controller(ConfiguracionFiscalController::class)->group(function () {
-    Route::put('/empresa', 'actualizarEmpresa')->name('empresa.actualizar');
-    Route::delete('/empresa/logo', 'eliminarLogo')->name('empresa.logo.eliminar');
-    Route::get('/puntos-emision', 'puntos')->name('puntos.listar');
-    Route::post('/puntos-emision', 'guardarPunto')->name('puntos.guardar');
-    Route::put('/puntos-emision/{punto}', 'actualizarPunto')->whereNumber('punto')->name('puntos.actualizar');
-    Route::patch('/puntos-emision/{punto}/estado', 'cambiarEstadoPunto')->whereNumber('punto')->name('puntos.estado');
-    Route::get('/cai', 'cais')->name('cai.listar');
-    Route::post('/cai', 'guardarCai')->name('cai.guardar');
-    Route::patch('/cai/{cai}/estado', 'cambiarEstadoCai')->whereNumber('cai')->name('cai.estado');
-    Route::delete('/cai/{cai}', 'eliminarCai')->whereNumber('cai')->name('cai.eliminar');
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::put('/empresa', [EmpresaController::class, 'update'])->name('empresa.update');
+    Route::delete('/empresa/logo', [EmpresaController::class, 'quitarLogo'])->name('empresa.logo');
+
+    Route::apiResource('puntos-emision', PuntoEmisionController::class)->only(['index', 'store', 'update'])->parameters(['puntos-emision' => 'punto']);
+    Route::patch('/puntos-emision/{punto}/estado', [PuntoEmisionController::class, 'estado'])->whereNumber('punto')->name('puntos-emision.estado');
+
+    Route::apiResource('cai', AutorizacionCaiController::class)->only(['index', 'store', 'destroy'])->parameters(['cai' => 'cai']);
+    Route::patch('/cai/{cai}/estado', [AutorizacionCaiController::class, 'estado'])->whereNumber('cai')->name('cai.estado');
 });
 /** ==== Fin Integrante 1 ==== */
 

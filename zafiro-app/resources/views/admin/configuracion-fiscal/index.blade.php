@@ -12,11 +12,11 @@
 
 @section('content')
     <div id="configuracion-fiscal"
-        data-url-empresa="{{ route('admin.empresa.actualizar') }}"
-        data-url-logo="{{ route('admin.empresa.logo.eliminar') }}"
+        data-url-empresa="{{ route('admin.empresa.update') }}"
+        data-url-logo="{{ route('admin.empresa.logo') }}"
         data-logo="{{ $empresa->logo ? asset('storage/' . $empresa->logo) : '' }}"
-        data-url-puntos="{{ route('admin.puntos.listar') }}"
-        data-url-cai="{{ route('admin.cai.listar') }}">
+        data-url-puntos="{{ route('admin.puntos-emision.index') }}"
+        data-url-cai="{{ route('admin.cai.index') }}">
 
         <div id="alerta-fiscal"></div>
 
