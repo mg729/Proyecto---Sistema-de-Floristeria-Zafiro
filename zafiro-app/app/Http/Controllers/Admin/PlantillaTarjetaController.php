@@ -10,9 +10,9 @@ use Illuminate\Http\Request;
 
 class PlantillaTarjetaController extends Controller
 {
-    public function index(Request $request)
+        public function index(Request $request)
     {
-        $plantillas = PlantillaTarjeta::with('ocasion:id,nombre')->orderBy('nombre')->get();
+        $plantillas = PlantillaTarjeta::with('ocasion:id,nombre')->orderBy('nombre')->paginate(10);
 
         if ($request->wantsJson()) {
             return response()->json(['datos' => $plantillas]);

@@ -35,6 +35,27 @@
             </tbody>
         </table>
     </div>
+
+    @if ($plantillas->hasPages())
+        <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top"
+             style="border-color: var(--zf-rosa-suave) !important;" aria-label="Páginas de plantillas">
+            <small>Mostrando {{ $plantillas->firstItem() }}–{{ $plantillas->lastItem() }} de {{ $plantillas->total() }}</small>
+            <ul class="pagination pagination mb-0"
+                style="--bs-pagination-color: var(--zf-verde); --bs-pagination-hover-color: var(--zf-rosa-antiguo); --bs-pagination-active-bg: var(--zf-verde); --bs-pagination-active-border-color: var(--zf-verde); --bs-pagination-focus-box-shadow: 0 0 0 3px rgba(196, 69, 90, .2);">
+                <li class="page-item {{ $plantillas->onFirstPage() ? 'disabled' : '' }}">
+                    <a class="page-link" href="{{ $plantillas->previousPageUrl() ?? '#' }}" aria-label="Página anterior">&laquo;</a>
+                </li>
+                @foreach ($plantillas->getUrlRange(1, $plantillas->lastPage()) as $pagina => $url)
+                    <li class="page-item {{ $pagina === $plantillas->currentPage() ? 'active' : '' }}">
+                        <a class="page-link" href="{{ $url }}" @if ($pagina === $plantillas->currentPage()) aria-current="page" @endif>{{ $pagina }}</a>
+                    </li>
+                @endforeach
+                <li class="page-item {{ $plantillas->hasMorePages() ? '' : 'disabled' }}">
+                    <a class="page-link" href="{{ $plantillas->nextPageUrl() ?? '#' }}" aria-label="Página siguiente">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    @endif
 </div>
 
 <div class="modal fade" id="modalPlantilla" tabindex="-1" aria-labelledby="tituloModalPlantilla" aria-hidden="true">

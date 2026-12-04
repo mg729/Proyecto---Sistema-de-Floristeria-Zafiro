@@ -12,7 +12,8 @@ class CuponController extends Controller
 {
     public function index(Request $request)
     {
-        $cupones = Cupon::orderByDesc('id')->get();
+        
+        $cupones = Cupon::orderByDesc('id')->paginate(10);
 
         if ($request->wantsJson()) {
             return response()->json(['datos' => $cupones]);

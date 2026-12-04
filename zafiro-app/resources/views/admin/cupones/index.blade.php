@@ -36,6 +36,27 @@
             </tbody>
         </table>
     </div>
+
+    @if ($cupones->hasPages())
+        <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top"
+             style="border-color: var(--zf-rosa-suave) !important;" aria-label="Páginas de cupones">
+            <small>Mostrando {{ $cupones->firstItem() }}–{{ $cupones->lastItem() }} de {{ $cupones->total() }}</small>
+            <ul class="pagination pagination mb-0"
+                style="--bs-pagination-color: var(--zf-verde); --bs-pagination-hover-color: var(--zf-rosa-antiguo); --bs-pagination-active-bg: var(--zf-verde); --bs-pagination-active-border-color: var(--zf-verde); --bs-pagination-focus-box-shadow: 0 0 0 3px rgba(196, 69, 90, .2);">
+                <li class="page-item {{ $cupones->onFirstPage() ? 'disabled' : '' }}">
+                    <a class="page-link" href="{{ $cupones->previousPageUrl() ?? '#' }}" aria-label="Página anterior">&laquo;</a>
+                </li>
+                @foreach ($cupones->getUrlRange(1, $cupones->lastPage()) as $pagina => $url)
+                    <li class="page-item {{ $pagina === $cupones->currentPage() ? 'active' : '' }}">
+                        <a class="page-link" href="{{ $url }}" @if ($pagina === $cupones->currentPage()) aria-current="page" @endif>{{ $pagina }}</a>
+                    </li>
+                @endforeach
+                <li class="page-item {{ $cupones->hasMorePages() ? '' : 'disabled' }}">
+                    <a class="page-link" href="{{ $cupones->nextPageUrl() ?? '#' }}" aria-label="Página siguiente">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    @endif
 </div>
 
 <div class="modal fade" id="modalCupon" tabindex="-1" aria-labelledby="tituloModalCupon" aria-hidden="true">
