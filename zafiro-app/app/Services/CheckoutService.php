@@ -179,8 +179,17 @@ class CheckoutService
      */
     private function conectarServiciosDeOtros(Pedido $pedido): void
     {
-        //
+        // I5 -> InventarioService: pendiente, aún no existe
+
+        if ($pedido->pagos()->where('estado', 'aprobado')->exists()) {
+            try {
+                app(\App\Services\FacturacionService::class)->emitir($pedido->id);
+            } catch (\App\Exceptions\FacturacionException $e) {
+                throw ValidationException::withMessages(['carrito' => $e->getMessage()]);
+            }
+        }
     }
+
 
     private function simularTarjeta(array $d): array
     {
@@ -196,7 +205,6 @@ class CheckoutService
             throw ValidationException::withMessages(['tarjeta_numero' => 'El número de tarjeta no es válido.']);
         }
 
-        // Para la demostración: las tarjetas que terminan en 0002 siempre se rechazan
         if (str_ends_with($numero, '0002')) {
             throw ValidationException::withMessages(['tarjeta_numero' => 'El banco rechazó la tarjeta. Prueba con otra.']);
         }

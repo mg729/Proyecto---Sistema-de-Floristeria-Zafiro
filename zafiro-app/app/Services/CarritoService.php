@@ -173,6 +173,7 @@ class CarritoService
             $tarifa = TarifaEnvio::where('tienda_id', $carrito->tienda_id)
                 ->where('zona_id', $zonaId)
                 ->where('activo', true)
+                ->whereHas('zona', fn ($q) => $q->where('activo', true))
                 ->first();
             if ($tarifa) {
                 $costoEnvio = (float) $tarifa->costo;
