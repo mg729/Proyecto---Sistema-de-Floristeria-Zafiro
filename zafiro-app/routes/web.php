@@ -4,8 +4,11 @@ use Illuminate\Support\Facades\Route;
 
 // Integrante 1
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\ConfiguracionFiscalController;
 use App\Http\Controllers\Admin\EmpleadoController;
+use App\Http\Controllers\Cuenta\HistorialPedidoController;
 use App\Http\Controllers\Cuenta\PerfilController;
+use App\Http\Controllers\FacturaController;
 
 // Integrante 2
 use App\Http\Controllers\CatalogoController;
@@ -101,10 +104,22 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // I1 - Pantalla 1.3: empleados (solo administrador)
-Route::get('/admin/empleados', [EmpleadoController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.empleados.index');
+Route::get('/admin/empleados', [EmpleadoController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('admin.empleados');
 
 // I1 - Pantalla 1.2: perfil del cliente
-Route::get('/cuenta/perfil', [PerfilController::class, 'index'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
+Route::get('/cuenta/perfil', [PerfilController::class, 'show'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
+
+// I1 - Pantalla 1.2: mis pedidos con su seguimiento (solo clientes)
+Route::get('/cuenta/pedidos', [HistorialPedidoController::class, 'vista'])->middleware(['auth', 'cliente'])->name('cuenta.pedidos');
+
+// I1 - Pantallas 6.1 y 6.2: ver, imprimir y tirilla de la factura
+Route::get('/facturas/{factura}', [FacturaController::class, 'show'])->middleware('auth')->whereNumber('factura')->name('facturas.mostrar');
+
+// I1 - Pantalla 6.3: historial de facturas (solo administrador)
+Route::get('/admin/facturas', [FacturaController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('facturas.index');
+
+// I1 - Configuración fiscal: empresa, puntos de emisión y CAI (solo administrador)
+Route::get('/admin/configuracion-fiscal', [ConfiguracionFiscalController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.configuracion-fiscal');
 /** ==== Fin Integrante 1 ==== */
 
 
