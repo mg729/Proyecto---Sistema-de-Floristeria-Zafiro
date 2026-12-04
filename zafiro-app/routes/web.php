@@ -103,7 +103,7 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // I1 - Pantalla 1.3: empleados (solo administrador)
-Route::get('/admin/empleados', [EmpleadoController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.empleados.index');
+Route::get('/admin/empleados', [EmpleadoController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('admin.empleados');
 
 // I1 - Pantalla 1.2: perfil del cliente
 Route::get('/cuenta/perfil', [PerfilController::class, 'show'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');

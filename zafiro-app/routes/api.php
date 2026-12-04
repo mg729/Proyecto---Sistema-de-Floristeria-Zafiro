@@ -29,12 +29,9 @@ Route::get('/user', function (Request $request) {
  */
 Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->middleware('throttle:30,1')->name('correo.disponible');
 
-Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin/empleados')->name('admin.empleados.')->group(function () {
-    Route::get('/', [EmpleadoController::class, 'listar'])->name('listar');
-    Route::post('/', [EmpleadoController::class, 'guardar'])->name('guardar');
-    Route::get('/{empleado}', [EmpleadoController::class, 'mostrar'])->whereNumber('empleado')->name('mostrar');
-    Route::put('/{empleado}', [EmpleadoController::class, 'actualizar'])->whereNumber('empleado')->name('actualizar');
-    Route::patch('/{empleado}/estado', [EmpleadoController::class, 'cambiarEstado'])->whereNumber('empleado')->name('estado');
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::apiResource('empleados', EmpleadoController::class)->except('destroy');
+    Route::patch('/empleados/{empleado}/estado', [EmpleadoController::class, 'estado'])->whereNumber('empleado')->name('empleados.estado');
 });
 
 Route::middleware(['auth:sanctum', 'cliente'])->prefix('cuenta')->name('cuenta.')->group(function () {
