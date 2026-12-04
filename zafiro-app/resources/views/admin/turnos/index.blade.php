@@ -1,95 +1,80 @@
-@extends('layouts.app')
+@extends('layouts.admin')
+
+@section('title', 'Turnos y cupos · Floristería Zafiro')
+@section('titulo', 'Turnos y cupos de entrega')
+@section('subtitulo', 'Cuántas entregas aguanta cada turno en cada tienda')
 
 @section('content')
-    <div class="container py-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2>Turnos y Cupos</h2>
-            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalTurno" onclick="abrirModalTurno()">Nuevo Turno</button>
-        </div>
-
-        <div id="alertaAgenda"></div>
-
-        <div class="table-responsive">
-            <table class="table table-bordered align-middle" id="tablaTurnos">
-                <thead>
-                <tr>
-                    <th>Nombre</th>
-                    <th>Horario</th>
-                    <th>Cupos por Tienda</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                </tr>
-                </thead>
-                <tbody>
-                @foreach($turnos as $turno)
-                    <tr data-id="{{ $turno->id }}">
-                        <td>{{ $turno->nombre }}</td>
-                        <td>{{ $turno->hora_inicio }} - {{ $turno->hora_fin }}</td>
-                        <td>
-                            @foreach($turno->cupos as $c)
-                                <span class="badge bg-info text-dark">{{ $c->tienda->codigo ?? '' }}: {{ $c->cupo_maximo }}</span>
-                            @endforeach
-                        </td>
-                        <td>{{ $turno->activo ? 'Activo' : 'Inactivo' }}</td>
-                        <td>
-                            <button class="btn btn-sm btn-warning" onclick='editarTurno(@json($turno))'>Editar</button>
-                            <button class="btn btn-sm btn-danger" onclick="desactivarRegistro('/admin/turnos/{{ $turno->id }}', 'tablaTurnos')">Desactivar</button>
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
-        </div>
+    <div class="d-flex justify-content-end mb-3">
+        <button type="button" class="btn zf-boton-principal" data-nuevo="#modalTurno">Nuevo turno</button>
     </div>
 
-    <div class="modal fade" id="modalTurno" tabindex="-1">
-        <div class="modal-dialog">
-            <form id="formTurno" class="modal-content" data-url="/admin/turnos">
+    <div id="alertaAgenda"></div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle zf-tabla-admin" id="tablaTurnos" data-url="{{ route('api.admin.turnos.index') }}">
+            <thead>
+            <tr>
+                <th>Turno</th>
+                <th>Horario</th>
+                <th>Cupo por tienda</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr><td colspan="5" class="text-center text-muted">Cargando…</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="modal fade zf-modal" id="modalTurno" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="formTurno" class="modal-content" data-tabla="tablaTurnos" data-url="{{ route('api.admin.turnos.index') }}" novalidate>
                 <div class="modal-header">
-                    <h5 class="modal-title">Turno de Entrega</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title">Turno de entrega</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Nombre</label>
-                        <input type="text" name="nombre" class="form-control" required>
+                        <label class="form-label" for="turnoNombre">Nombre</label>
+                        <input type="text" id="turnoNombre" name="nombre" class="form-control" maxlength="30" required>
                         <div class="invalid-feedback"></div>
                     </div>
                     <div class="row">
                         <div class="col mb-3">
-                            <label class="form-label">Hora Inicio</label>
-                            <input type="time" name="hora_inicio" class="form-control" required>
+                            <label class="form-label" for="turnoInicio">Hora de inicio</label>
+                            <input type="time" id="turnoInicio" name="hora_inicio" class="form-control" required>
                             <div class="invalid-feedback"></div>
                         </div>
                         <div class="col mb-3">
-                            <label class="form-label">Hora Fin</label>
-                            <input type="time" name="hora_fin" class="form-control" required>
+                            <label class="form-label" for="turnoFin">Hora de fin</label>
+                            <input type="time" id="turnoFin" name="hora_fin" class="form-control" required>
                             <div class="invalid-feedback"></div>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Tienda</label>
-                        <select name="tienda_id" class="form-select" required>
-                            @foreach($tiendas as $t)
+                        <label class="form-label" for="turnoTienda">Tienda</label>
+                        <select id="turnoTienda" name="tienda_id" class="form-select" required>
+                            @foreach ($tiendas as $t)
                                 <option value="{{ $t->id }}">{{ $t->nombre }}</option>
                             @endforeach
                         </select>
                         <div class="invalid-feedback"></div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Cupo Máximo</label>
-                        <input type="number" min="1" name="cupo_maximo" class="form-control" required>
+                        <label class="form-label" for="turnoCupo">Cupo máximo (entregas por día)</label>
+                        <input type="number" id="turnoCupo" min="1" max="500" name="cupo_maximo" class="form-control" required>
                         <div class="invalid-feedback"></div>
                     </div>
                     <div class="form-check">
-                        <input type="hidden" name="activo" value="0">
                         <input type="checkbox" name="activo" value="1" class="form-check-input" id="turnoActivo" checked>
-                        <label class="form-check-label" for="turnoActivo">Activo</label>
+                        <label class="form-check-label" for="turnoActivo">Activo en esa tienda</label>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Guardar</button>
+                    <button type="button" class="btn zf-boton-secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn zf-boton-principal">Guardar</button>
                 </div>
             </form>
         </div>

@@ -100,7 +100,7 @@
                 <p class="mb-0 small">© {{ now()->year }} Floristería Zafiro. Todos los derechos reservados.</p>
             </div>
         </footer>
-
+        <x-carrito-offcanvas />
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
         <script src="{{ asset('js/zafiro.js') }}" defer></script>
         @stack('scripts')

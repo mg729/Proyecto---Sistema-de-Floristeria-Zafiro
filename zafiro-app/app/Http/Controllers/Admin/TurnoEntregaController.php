@@ -7,110 +7,65 @@ use App\Http\Requests\TurnoEntregaRequest;
 use App\Models\Tienda;
 use App\Models\TiendaTurno;
 use App\Models\TurnoEntrega;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class TurnoEntregaController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Request $request)
+    /** La pantalla (web.php): solo manda lo que necesitan los selects; la tabla se llena por Fetch con index(). */
+    public function pantalla()
     {
-        $turnos = TurnoEntrega::with('cupos.tienda')->orderBy('hora_inicio')->get();
-
-        if ($request->wantsJson()) {
-            return response()->json(['datos' => $turnos]);
-        }
-
-        $tiendas = Tienda::orderBy('nombre')->get();
-
-        return view('admin.turnos.index', compact('turnos', 'tiendas'));
+        return view('admin.turnos.index', [
+            'tiendas' => Tienda::orderBy('nombre')->get(),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    /** La lista en JSON (api.php). */
+    public function index()
     {
-        //
+        return response()->json([
+            'datos' => TurnoEntrega::with('cupos.tienda')->orderBy('hora_inicio')->get(),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(TurnoEntregaRequest $request)
     {
-        $datos = $request->validated();
-
-        $turno = DB::transaction(function () use ($datos) {
-            $turno = TurnoEntrega::create([
-                'nombre' => $datos['nombre'],
-                'hora_inicio' => $datos['hora_inicio'],
-                'hora_fin' => $datos['hora_fin'],
-                'activo' => $datos['activo'],
-            ]);
-
-            TiendaTurno::updateOrCreate(
-                ['tienda_id' => $datos['tienda_id'], 'turno_entrega_id' => $turno->id],
-                ['cupo_maximo' => $datos['cupo_maximo'], 'activo' => $datos['activo']]
-            );
-
-            return $turno->load('cupos.tienda');
-        });
+        $turno = DB::transaction(fn () => $this->guardar(new TurnoEntrega(), $request->validated()));
 
         return response()->json(['mensaje' => 'Turno creado.', 'datos' => $turno], 201);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(TurnoEntrega $turno)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(TurnoEntrega $turno)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(TurnoEntregaRequest $request, TurnoEntrega $turno)
     {
-        $datos = $request->validated();
-
-        $turno = DB::transaction(function () use ($datos, $turno) {
-            $turno->update([
-                'nombre' => $datos['nombre'],
-                'hora_inicio' => $datos['hora_inicio'],
-                'hora_fin' => $datos['hora_fin'],
-                'activo' => $datos['activo'],
-            ]);
-
-            TiendaTurno::updateOrCreate(
-                ['tienda_id' => $datos['tienda_id'], 'turno_entrega_id' => $turno->id],
-                ['cupo_maximo' => $datos['cupo_maximo'], 'activo' => $datos['activo']]
-            );
-
-            return $turno->load('cupos.tienda');
-        });
+        $turno = DB::transaction(fn () => $this->guardar($turno, $request->validated()));
 
         return response()->json(['mensaje' => 'Turno actualizado.', 'datos' => $turno]);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+    /** El turno no tiene "activo": se apaga su cupo en todas las tiendas. */
     public function destroy(TurnoEntrega $turno)
     {
-        $turno->update(['activo' => false]);
+        TiendaTurno::where('turno_entrega_id', $turno->id)->update(['activo' => false]);
 
-        return response()->json(['mensaje' => 'Turno desactivado.', 'datos' => $turno]);
+        return response()->json([
+            'mensaje' => 'Turno desactivado en todas las tiendas.',
+            'datos' => $turno->load('cupos.tienda'),
+        ]);
+    }
+
+    /** Guarda el turno y su cupo para la tienda escogida. */
+    private function guardar(TurnoEntrega $turno, array $datos): TurnoEntrega
+    {
+        $turno->fill([
+            'nombre' => $datos['nombre'],
+            'hora_inicio' => $datos['hora_inicio'],
+            'hora_fin' => $datos['hora_fin'],
+        ])->save();
+
+        TiendaTurno::updateOrCreate(
+            ['tienda_id' => $datos['tienda_id'], 'turno_entrega_id' => $turno->id],
+            ['cupo_maximo' => $datos['cupo_maximo'], 'activo' => $datos['activo']]
+        );
+
+        return $turno->load('cupos.tienda');
     }
 }
