@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 // Integrante 1
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\ConfiguracionFiscalController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Cuenta\PerfilController;
 use App\Http\Controllers\Cuenta\DireccionController;
@@ -49,6 +50,19 @@ Route::middleware(['auth:sanctum', 'cliente'])->prefix('cuenta')->name('cuenta.'
 Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin/facturas')->name('admin.facturas.')->group(function () {
     Route::get('/', [FacturaController::class, 'listar'])->name('listar');
     Route::patch('/{factura}/anular', [FacturaController::class, 'anular'])->whereNumber('factura')->name('anular');
+});
+
+// I1 - Configuración fiscal: empresa, puntos de emisión y CAI (solo administrador)
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->controller(ConfiguracionFiscalController::class)->group(function () {
+    Route::put('/empresa', 'actualizarEmpresa')->name('empresa.actualizar');
+    Route::get('/puntos-emision', 'puntos')->name('puntos.listar');
+    Route::post('/puntos-emision', 'guardarPunto')->name('puntos.guardar');
+    Route::put('/puntos-emision/{punto}', 'actualizarPunto')->whereNumber('punto')->name('puntos.actualizar');
+    Route::patch('/puntos-emision/{punto}/estado', 'cambiarEstadoPunto')->whereNumber('punto')->name('puntos.estado');
+    Route::get('/cai', 'cais')->name('cai.listar');
+    Route::post('/cai', 'guardarCai')->name('cai.guardar');
+    Route::patch('/cai/{cai}/estado', 'cambiarEstadoCai')->whereNumber('cai')->name('cai.estado');
+    Route::delete('/cai/{cai}', 'eliminarCai')->whereNumber('cai')->name('cai.eliminar');
 });
 /** ==== Fin Integrante 1 ==== */
 

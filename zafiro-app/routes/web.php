@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 // Integrante 1
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\ConfiguracionFiscalController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Cuenta\PerfilController;
 use App\Http\Controllers\FacturaController;
@@ -112,6 +113,9 @@ Route::get('/facturas/{factura}', [FacturaController::class, 'mostrar'])->middle
 
 // I1 - Pantalla 6.3: historial de facturas (solo administrador)
 Route::get('/admin/facturas', [FacturaController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('facturas.index');
+
+// I1 - Configuración fiscal: empresa, puntos de emisión y CAI (solo administrador)
+Route::get('/admin/configuracion-fiscal', [ConfiguracionFiscalController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.configuracion-fiscal');
 /** ==== Fin Integrante 1 ==== */
 
 
