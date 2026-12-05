@@ -13,6 +13,7 @@ class CatalogoController extends Controller
     public function index(Request $request): View
     {
         $promocion = null;
+        $ocasionSeleccionada = null;
 
         $consulta = Arreglo::query()
             ->with([
@@ -34,17 +35,24 @@ class CatalogoController extends Controller
             }
         }
 
+        if ($request->filled('ocasion')) {
+            $ocasionSeleccionada = Ocasion::where('activo', true)
+                ->where('slug', $request->string('ocasion'))
+                ->firstOrFail();
+
+            $consulta->whereHas('ocasiones', fn ($q) => $q->where('ocasiones.id', $ocasionSeleccionada->id));
+        }
+
         $arreglos = $consulta
             ->orderByDesc('destacado')
             ->latest()
             ->get();
 
-        $ocasionIds = $arreglos->flatMap->ocasiones->pluck('id')->unique();
         $ocasiones = Ocasion::where('activo', true)
-            ->whereIn('id', $ocasionIds)
+            ->whereHas('arreglos', fn ($q) => $q->where('activo', true))
             ->orderBy('orden')
             ->get();
 
-        return view('pages.catalogo', compact('arreglos', 'ocasiones', 'promocion'));
+        return view('pages.catalogo', compact('arreglos', 'ocasiones', 'promocion', 'ocasionSeleccionada'));
     }
 }

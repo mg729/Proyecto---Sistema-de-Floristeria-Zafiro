@@ -36,7 +36,11 @@
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                 <div>
                     <span class="zf-etiqueta">Colección</span>
-                    <h1 class="display-6 mt-3 mb-1">{{ $promocion ? 'Arreglos con promoción' : 'Arreglos por ocasión' }}</h1>
+                    <h1 class="display-6 mt-3 mb-1">
+                        {{ $promocion
+                            ? 'Arreglos con promoción'
+                            : ($ocasionSeleccionada ? 'Arreglos de ' . $ocasionSeleccionada->nombre : 'Arreglos por ocasión') }}
+                    </h1>
                     <p class="text-muted mb-0">
                         {{ $promocion
                             ? 'Estos son los arreglos incluidos en la promoción seleccionada.'
@@ -75,10 +79,10 @@
                 <aside class="col-lg-3">
                     <div class="zf-tarjeta p-4">
                         <h2 class="h6 text-uppercase">Ocasión</h2>
-                        <div class="d-grid gap-1" data-filtro-ocasiones>
-                            <button class="btn btn-sm text-start zf-boton-principal active" type="button" data-ocasion-filtro="todos"><i class="bi bi-grid me-2" aria-hidden="true"></i>Todas</button>
+                        <div class="d-grid gap-1">
+                            <a class="btn btn-sm text-start {{ $ocasionSeleccionada ? 'btn-outline-secondary' : 'zf-boton-principal active' }}" href="{{ route('catalogo') }}"><i class="bi bi-grid me-2" aria-hidden="true"></i>Todas</a>
                             @foreach ($ocasiones as $ocasion)
-                                <button class="btn btn-sm btn-outline-secondary text-start" type="button" data-ocasion-filtro="{{ $ocasion->slug }}"><i class="bi {{ $iconosOcasion[$ocasion->slug] ?? 'bi-flower3' }} me-2" aria-hidden="true"></i>{{ $ocasion->nombre }}</button>
+                                <a class="btn btn-sm text-start {{ $ocasionSeleccionada?->id === $ocasion->id ? 'zf-boton-principal active' : 'btn-outline-secondary' }}" href="{{ route('catalogo', ['ocasion' => $ocasion->slug]) }}"><i class="bi {{ $iconosOcasion[$ocasion->slug] ?? 'bi-flower3' }} me-2" aria-hidden="true"></i>{{ $ocasion->nombre }}</a>
                             @endforeach
                         </div>
                         <h2 class="h6 text-uppercase mt-4">Formato</h2>
@@ -122,27 +126,3 @@
         </div>
     </section>
 @endsection
-
-@push('scripts')
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const contenedorFiltros = document.querySelector('[data-filtro-ocasiones]');
-            const tarjetas = document.querySelectorAll('[data-tarjetas-arreglos] [data-ocasion]');
-            if (!contenedorFiltros) return;
-            contenedorFiltros.addEventListener('click', (e) => {
-                const boton = e.target.closest('[data-ocasion-filtro]');
-                if (!boton) return;
-                const filtro = boton.dataset.ocasionFiltro;
-                contenedorFiltros.querySelectorAll('[data-ocasion-filtro]').forEach((item) => {
-                    item.classList.toggle('active', item === boton);
-                    item.classList.toggle('zf-boton-principal', item === boton);
-                    item.classList.toggle('btn-outline-secondary', item !== boton);
-                });
-                tarjetas.forEach((tarjeta) => {
-                    const slugs = (tarjeta.dataset.ocasion || '').split(',').filter(Boolean);
-                    tarjeta.hidden = filtro !== 'todos' && !slugs.includes(filtro);
-                });
-            });
-        });
-    </script>
-@endpush

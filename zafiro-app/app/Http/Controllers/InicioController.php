@@ -71,7 +71,7 @@ class InicioController extends Controller
                     'titulo' => $ocasion->nombre,
                     'descripcion' => $ocasion->descripcion ?: 'Arreglos pensados para esta ocasión especial.',
                     'imagen' => $imagen ? asset($imagen->ruta) : null,
-                    'url' => route('catalogo'),
+                    'url' => route('catalogo', ['ocasion' => $ocasion->slug]),
                 ];
             })
             ->values()
@@ -100,7 +100,7 @@ class InicioController extends Controller
                     'titulo' => $arreglo->nombre,
                     'descripcion' => $detalle,
                     'imagen' => $imagen ? asset($imagen->ruta) : null,
-                    'url' => route('catalogo'),
+                    'url' => route('catalogo', ['ocasion' => $ocasion->slug]),
                 ];
             })
             ->values()
