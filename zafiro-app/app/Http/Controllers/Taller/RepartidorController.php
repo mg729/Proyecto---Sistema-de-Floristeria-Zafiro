@@ -3,7 +3,14 @@
 namespace App\Http\Controllers\Taller;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ConfirmarEntregaRequest;
+use App\Models\Entrega;
+use App\Models\EstadoPedido;
+use App\Models\HistorialEstadoPedido;
+use App\Models\Pedido;
+use App\Models\PedidoItem;
 use App\Models\Tienda;
+use App\Services\AlmacenamientoSeguroService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +68,16 @@ class RepartidorController extends Controller
             $consulta->where('p.tienda_id', $request->integer('tienda'));
         }
 
+        // Buscar por código de pedido, destinatario o dirección
+        if ($request->filled('buscar')) {
+            $buscar = '%' . $request->input('buscar') . '%';
+            $consulta->where(function ($q) use ($buscar) {
+                $q->where('p.codigo', 'like', $buscar)
+                    ->orWhere('en.nombre_destinatario', 'like', $buscar)
+                    ->orWhere('en.direccion_entrega', 'like', $buscar);
+            });
+        }
+
         $entregas = $consulta->get();
 
         // Los arreglos de cada pedido, para mostrar qué se lleva
@@ -70,6 +87,9 @@ class RepartidorController extends Controller
             ->groupBy('pedido_id');
 
         $tarjetas = $entregas->map(fn ($e) => [
+            'entrega_id' => $e->id,
+            // Solo el repartidor mueve sus entregas (o toma una pagada sin repartidor)
+            'puede_mover' => $esRepartidor && (! $e->repartidor_id || (int) $e->repartidor_id === (int) $miId),
             'pedido' => $e->codigo,
             'estado' => $e->estado,
             'destinatario' => $e->nombre_destinatario,
@@ -95,6 +115,93 @@ class RepartidorController extends Controller
                 'en_ruta' => $tarjetas->where('estado', 'en_ruta')->values(),
                 'entregadas' => $tarjetas->where('estado', 'entregado')->sortByDesc('entregado_en')->take(10)->values(),
             ],
+        ]);
+    }
+
+    // api.php · PATCH /api/repartidor/entregas/{entrega}/salida: el repartidor toma el pedido y sale
+    public function salirARuta(Request $request, Entrega $entrega)
+    {
+        $miId = $request->user()->empleado?->id;
+
+        $error = $this->validarMovimiento($request, $entrega, 'pagado', $miId);
+        if ($error) {
+            return $error;
+        }
+
+        // Con tarjeta el pedido queda pagado antes del armado: no sale hasta que todo esté listo
+        $faltanArreglos = PedidoItem::where('pedido_id', $entrega->pedido_id)->where('estado_preparacion', '<>', 'listo')->exists();
+        if ($faltanArreglos) {
+            return response()->json(['mensaje' => 'Los arreglos de este pedido todavía no están listos.'], 409);
+        }
+
+        DB::transaction(function () use ($entrega, $miId, $request) {
+            $entrega->update(['repartidor_id' => $miId, 'fecha_hora_salida' => now()]);
+            $this->cambiarEstado($entrega->pedido_id, 'en_ruta', $request->user()->id, 'El repartidor salió con el pedido.');
+        });
+
+        return response()->json(['mensaje' => 'Pedido en ruta.']);
+    }
+
+    // api.php · POST /api/repartidor/entregas/{entrega}/confirmacion: entregado, con foto de evidencia
+    public function confirmarEntrega(ConfirmarEntregaRequest $request, Entrega $entrega, AlmacenamientoSeguroService $almacenamiento)
+    {
+        $miId = $request->user()->empleado?->id;
+
+        $error = $this->validarMovimiento($request, $entrega, 'en_ruta', $miId);
+        if ($error) {
+            return $error;
+        }
+
+        // La foto pasa por los 4 candados antes de guardar nada
+        $foto = $almacenamiento->guardarImagen($request->file('foto_evidencia'), 'entregas', 'foto_evidencia');
+
+        DB::transaction(function () use ($entrega, $request, $foto) {
+            $entrega->update([
+                'fecha_hora_entrega' => now(),
+                'recibido_por' => $request->validated('recibido_por'),
+                'observaciones' => $request->validated('observaciones'),
+                'foto_evidencia' => $foto,
+            ]);
+            $this->cambiarEstado($entrega->pedido_id, 'entregado', $request->user()->id, 'Entregado a ' . $request->validated('recibido_por') . '.');
+        });
+
+        return response()->json(['mensaje' => 'Entrega confirmada.']);
+    }
+
+    // Reglas comunes: solo el repartidor, entrega a domicilio, en el estado esperado y suya (o sin repartidor)
+    private function validarMovimiento(Request $request, Entrega $entrega, string $estadoEsperado, ?int $miId)
+    {
+        if ($request->user()->rolSlug() !== 'repartidor') {
+            return response()->json(['mensaje' => 'Solo el repartidor puede mover sus entregas.'], 403);
+        }
+
+        if ($entrega->repartidor_id && (int) $entrega->repartidor_id !== (int) $miId) {
+            return response()->json(['mensaje' => 'Esta entrega es de otro repartidor.'], 403);
+        }
+
+        $estado = DB::table('pedidos as p')
+            ->join('estados_pedido as ep', 'ep.id', '=', 'p.estado_pedido_id')
+            ->where('p.id', $entrega->pedido_id)
+            ->value('ep.slug');
+
+        if ($entrega->tipo !== 'domicilio' || $estado !== $estadoEsperado) {
+            return response()->json(['mensaje' => 'La entrega no está en el estado correcto para esta acción.'], 409);
+        }
+
+        return null;
+    }
+
+    // Cambia el estado del pedido y lo deja en el historial
+    private function cambiarEstado(int $pedidoId, string $slug, int $userId, string $comentario): void
+    {
+        $estadoId = EstadoPedido::where('slug', $slug)->value('id');
+
+        Pedido::whereKey($pedidoId)->update(['estado_pedido_id' => $estadoId]);
+        HistorialEstadoPedido::create([
+            'pedido_id' => $pedidoId,
+            'estado_pedido_id' => $estadoId,
+            'user_id' => $userId,
+            'comentario' => $comentario,
         ]);
     }
 

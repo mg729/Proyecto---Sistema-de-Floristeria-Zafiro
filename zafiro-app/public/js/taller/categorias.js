@@ -18,13 +18,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Buscador sencillo: filtra por nombre o abreviatura/slug lo que ya se cargó
     function pintar() {
-        if (categorias.length === 0) {
-            tabla.innerHTML = '<tr><td colspan="6" class="text-center py-4">No hay categorías registradas.</td></tr>';
+        const texto = document.getElementById('filtroBuscar').value.trim().toLowerCase();
+        const visibles = categorias.filter((c) => !texto || Object.values(c).join(' ').toLowerCase().includes(texto));
+
+        if (visibles.length === 0) {
+            const mensaje = categorias.length ? 'Nada coincide con la búsqueda.' : 'No hay categorías registradas.';
+            tabla.innerHTML = `<tr><td colspan="6" class="text-center py-4">${mensaje}</td></tr>`;
             return;
         }
 
-        tabla.innerHTML = categorias.map((c) => `
+        tabla.innerHTML = visibles.map((c) => `
             <tr>
                 <td>${c.orden}</td>
                 <td>${Zafiro.escaparHtml(c.nombre)}</td>
@@ -95,5 +100,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    document.getElementById('filtroBuscar').addEventListener('input', pintar);
     cargar();
 });

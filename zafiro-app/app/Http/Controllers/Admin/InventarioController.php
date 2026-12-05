@@ -7,6 +7,7 @@ use App\Http\Requests\InventarioTiendaRequest;
 use App\Models\InventarioTienda;
 use App\Models\LoteInsumo;
 use App\Models\Tienda;
+use App\Services\InventarioService;
 use Illuminate\Http\Request;
 
 class InventarioController extends Controller
@@ -37,8 +38,26 @@ class InventarioController extends Controller
             'datos' => [
                 'existencias' => $existencias,
                 'por_vencer' => $this->lotesPorVencer($tiendaId),
+                'vencidos' => $this->lotesVencidos($tiendaId),
             ],
         ]);
+    }
+
+    // api.php · POST /api/admin/inventario/lotes/{lote}/merma: el lote vencido pasa completo a merma
+    public function mermaVencido(Request $request, LoteInsumo $lote, InventarioService $inventario)
+    {
+        $empleadoId = $request->user()->empleado?->id;
+        if (! $empleadoId) {
+            return response()->json(['mensaje' => 'Su usuario no está registrado como empleado.'], 403);
+        }
+
+        if (! $lote->fecha_vencimiento || $lote->fecha_vencimiento >= today() || $lote->cantidad_disponible <= 0) {
+            return response()->json(['mensaje' => 'Ese lote no está vencido o ya no tiene existencia.'], 409);
+        }
+
+        $inventario->registrarMerma($lote, (float) $lote->cantidad_disponible, 'vencida', $empleadoId, 'Lote vencido dado de baja desde inventario.');
+
+        return response()->json(['mensaje' => "Lote {$lote->codigo_lote} pasado a merma."], 201);
     }
 
     // Solo se editan el mínimo y la ubicación; stock_actual lo mueven los lotes
@@ -76,6 +95,17 @@ class InventarioController extends Controller
             ->where('tienda_id', $tiendaId)
             ->where('cantidad_disponible', '>', 0)
             ->whereBetween('fecha_vencimiento', [today(), today()->addDays(3)])
+            ->orderBy('fecha_vencimiento')
+            ->get();
+    }
+
+    // Lotes con fecha de vencimiento pasada que todavía tienen existencia
+    private function lotesVencidos(?int $tiendaId)
+    {
+        return LoteInsumo::with('insumo.unidadMedida')
+            ->where('tienda_id', $tiendaId)
+            ->where('cantidad_disponible', '>', 0)
+            ->where('fecha_vencimiento', '<', today())
             ->orderBy('fecha_vencimiento')
             ->get();
     }

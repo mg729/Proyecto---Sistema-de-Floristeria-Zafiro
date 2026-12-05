@@ -7,6 +7,8 @@
         ['ruta' => 'admin.inventario.index', 'activa' => 'admin.inventario.*', 'texto' => 'Inventario', 'roles' => ['admin']],
         ['ruta' => 'admin.categorias-insumo.index', 'activa' => 'admin.categorias-insumo.*', 'texto' => 'Categorías', 'roles' => ['admin']],
         ['ruta' => 'admin.unidades.index', 'activa' => 'admin.unidades.*', 'texto' => 'Unidades', 'roles' => ['admin']],
+        ['ruta' => 'admin.compras.index', 'activa' => 'admin.compras.*', 'texto' => 'Compras', 'roles' => ['admin']],
+        ['ruta' => 'admin.kardex.index', 'activa' => 'admin.kardex.*', 'texto' => 'Kardex', 'roles' => ['admin']],
         ['ruta' => 'taller.tablero', 'activa' => 'taller.*', 'texto' => 'Kanban', 'roles' => ['admin', 'florista']],
         ['ruta' => 'repartidor.panel', 'activa' => 'repartidor.*', 'texto' => 'Entregas', 'roles' => ['admin', 'repartidor']],
     ];

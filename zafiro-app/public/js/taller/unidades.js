@@ -17,13 +17,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Buscador sencillo: filtra por nombre o abreviatura/slug lo que ya se cargó
     function pintar() {
-        if (unidades.length === 0) {
-            tabla.innerHTML = '<tr><td colspan="4" class="text-center py-4">No hay unidades registradas.</td></tr>';
+        const texto = document.getElementById('filtroBuscar').value.trim().toLowerCase();
+        const visibles = unidades.filter((u) => !texto || Object.values(u).join(' ').toLowerCase().includes(texto));
+
+        if (visibles.length === 0) {
+            const mensaje = unidades.length ? 'Nada coincide con la búsqueda.' : 'No hay unidades registradas.';
+            tabla.innerHTML = `<tr><td colspan="4" class="text-center py-4">${mensaje}</td></tr>`;
             return;
         }
 
-        tabla.innerHTML = unidades.map((u) => `
+        tabla.innerHTML = visibles.map((u) => `
             <tr>
                 <td>${Zafiro.escaparHtml(u.nombre)}</td>
                 <td><span class="tl-chip">${Zafiro.escaparHtml(u.abreviatura)}</span></td>
@@ -88,5 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    document.getElementById('filtroBuscar').addEventListener('input', pintar);
     cargar();
 });

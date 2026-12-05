@@ -3,7 +3,12 @@
 namespace App\Http\Controllers\Taller;
 
 use App\Http\Controllers\Controller;
+use App\Models\EstadoPedido;
+use App\Models\HistorialEstadoPedido;
+use App\Models\Pedido;
+use App\Models\PedidoItem;
 use App\Models\Tienda;
+use App\Services\InventarioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -22,6 +27,7 @@ class TableroController extends Controller
     {
         return view('taller.tablero.index', [
             'esFlorista' => $request->user()->rolSlug() === 'florista',
+            'esAdmin' => $request->user()->rolSlug() === 'admin',
             'tiendas' => Tienda::orderBy('nombre')->get(),
             'floristas' => $this->floristas(),
         ]);
@@ -64,6 +70,16 @@ class TableroController extends Controller
             $consulta->where('p.tienda_id', $request->integer('tienda'));
         }
 
+        // Buscar por código de pedido o por nombre del cliente
+        if ($request->filled('buscar')) {
+            $buscar = '%' . $request->input('buscar') . '%';
+            $consulta->where(function ($q) use ($buscar) {
+                $q->where('p.codigo', 'like', $buscar)
+                    ->orWhere('uc.nombre', 'like', $buscar)
+                    ->orWhere('uc.apellido', 'like', $buscar);
+            });
+        }
+
         if ($request->filled('fecha')) {
             $consulta->whereDate('en.fecha_entrega', $request->date('fecha'));
         }
@@ -72,8 +88,9 @@ class TableroController extends Controller
 
         return response()->json([
             'datos' => [
-                'pendiente' => $this->porArreglo($items, 'pendiente', ['pendiente', 'en_armado']),
-                'en_armado' => $this->porArreglo($items, 'en_armado', ['pendiente', 'en_armado', 'listo_para_entregar']),
+                // 'pagado' también entra: el checkout del I4 deja pagado el pedido con tarjeta antes del armado
+                'pendiente' => $this->porArreglo($items, 'pendiente', ['pendiente', 'en_armado', 'pagado']),
+                'en_armado' => $this->porArreglo($items, 'en_armado', ['pendiente', 'en_armado', 'listo_para_entregar', 'pagado']),
                 'listo' => $this->porArreglo($items, 'listo', ['en_armado', 'listo_para_entregar', 'pagado']),
                 'en_ruta' => $this->porPedido($items, 'en_ruta'),
                 'entregado' => $this->porPedido($items, 'entregado')->take(10)->values(),
@@ -144,6 +161,104 @@ class TableroController extends Controller
         ]);
     }
 
+    // api.php · PATCH /api/taller/arreglos/{item}/florista: el admin asigna el florista
+    public function asignarFlorista(Request $request, PedidoItem $item)
+    {
+        if ($request->user()->rolSlug() !== 'admin') {
+            return response()->json(['mensaje' => 'Solo el administrador asigna floristas.'], 403);
+        }
+
+        $datos = $request->validate(['florista_id' => ['required', 'integer']], ['required' => 'Elija un florista.']);
+
+        // Debe ser un empleado activo con rol florista
+        $esFlorista = DB::table('empleados as e')
+            ->join('roles as r', 'r.id', '=', 'e.rol_id')
+            ->where('e.id', $datos['florista_id'])
+            ->where('r.slug', 'florista')
+            ->where('e.activo', true)
+            ->whereNull('e.deleted_at')
+            ->exists();
+
+        if (! $esFlorista) {
+            return response()->json(['mensaje' => 'Ese empleado no es un florista activo.', 'errors' => ['florista_id' => ['Elija un florista válido.']]], 422);
+        }
+
+        if ($item->estado_preparacion === 'listo') {
+            return response()->json(['mensaje' => 'Ese arreglo ya está listo.'], 409);
+        }
+
+        $item->update(['florista_id' => $datos['florista_id']]);
+
+        return response()->json(['mensaje' => 'Florista asignado.']);
+    }
+
+    // api.php · PATCH /api/taller/arreglos/{item}/estado: pendiente → en_armado → listo
+    public function cambiarEstado(Request $request, PedidoItem $item, InventarioService $inventario)
+    {
+        $datos = $request->validate(['estado' => ['required', 'in:en_armado,listo']], ['in' => 'Estado no válido.']);
+        $usuario = $request->user();
+        $empleadoId = $usuario->empleado?->id;
+
+        // El florista solo mueve sus propios arreglos
+        if ($usuario->rolSlug() === 'florista' && (int) $item->florista_id !== (int) $empleadoId) {
+            return response()->json(['mensaje' => 'Este arreglo no está asignado a usted.'], 403);
+        }
+
+        $siguiente = ['pendiente' => 'en_armado', 'en_armado' => 'listo'][$item->estado_preparacion] ?? null;
+        if ($datos['estado'] !== $siguiente) {
+            return response()->json(['mensaje' => 'El arreglo no puede pasar a ese estado desde donde está.'], 409);
+        }
+
+        if ($datos['estado'] === 'en_armado' && ! $item->florista_id) {
+            return response()->json(['mensaje' => 'Primero asigne un florista.'], 409);
+        }
+
+        DB::transaction(function () use ($item, $datos, $usuario, $empleadoId, $inventario) {
+            $item = PedidoItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+            $pedido = Pedido::whereKey($item->pedido_id)->lockForUpdate()->firstOrFail();
+            $estados = EstadoPedido::pluck('id', 'slug');
+
+            if ($datos['estado'] === 'en_armado') {
+                // Descuenta la receta de los lotes (si ya se descontó en el checkout, no repite)
+                $inventario->consumirArreglo($item, $pedido->tienda_id, $empleadoId);
+                $item->update(['estado_preparacion' => 'en_armado', 'fecha_inicio_armado' => now()]);
+                $this->cambiarEstadoPedido($pedido, 'en_armado', ['pendiente'], $usuario->id, 'Comenzó el armado.', $estados);
+            } else {
+                $item->update(['estado_preparacion' => 'listo', 'fecha_fin_armado' => now()]);
+
+                // Cuando todos sus arreglos están listos, el pedido queda listo para entregar
+                $faltan = PedidoItem::where('pedido_id', $pedido->id)->where('estado_preparacion', '<>', 'listo')->exists();
+                if (! $faltan) {
+                    $cambio = $this->cambiarEstadoPedido($pedido, 'listo_para_entregar', ['pendiente', 'en_armado'], $usuario->id, 'Todos los arreglos están listos.', $estados);
+                    if ($cambio) {
+                        $pedido->update(['fecha_limite_pago' => now()->addDays(2)]);
+                    }
+                }
+            }
+        });
+
+        return response()->json(['mensaje' => $datos['estado'] === 'en_armado' ? 'Arreglo en armado.' : 'Arreglo listo.']);
+    }
+
+    // Cambia el estado del pedido solo si está en uno de los permitidos, y lo deja en el historial
+    private function cambiarEstadoPedido(Pedido $pedido, string $nuevo, array $desde, int $userId, string $comentario, $estados): bool
+    {
+        $actual = $estados->search($pedido->estado_pedido_id);
+        if (! in_array($actual, $desde, true)) {
+            return false;   // por ejemplo, un pedido ya pagado no regresa a "listo para entregar"
+        }
+
+        $pedido->update(['estado_pedido_id' => $estados[$nuevo]]);
+        HistorialEstadoPedido::create([
+            'pedido_id' => $pedido->id,
+            'estado_pedido_id' => $estados[$nuevo],
+            'user_id' => $userId,
+            'comentario' => $comentario,
+        ]);
+
+        return true;
+    }
+
     // Una tarjeta por arreglo, solo si el pedido está en uno de los estados indicados
     private function porArreglo(Collection $items, string $preparacion, array $estadosPedido): Collection
     {
@@ -151,6 +266,8 @@ class TableroController extends Controller
             ->filter(fn ($i) => $i->estado_preparacion === $preparacion && in_array($i->estado_pedido, $estadosPedido, true))
             ->map(fn ($i) => [
                 'item_id' => $i->id,
+                'florista_id' => $i->florista_id,
+                'estado' => $i->estado_preparacion,
                 'pedido' => $i->codigo,
                 'cliente' => trim("{$i->cliente_nombre} {$i->cliente_apellido}"),
                 'entrega' => $this->textoEntrega($i),

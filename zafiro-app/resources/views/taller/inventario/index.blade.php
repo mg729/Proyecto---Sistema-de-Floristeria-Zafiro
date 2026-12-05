@@ -13,7 +13,17 @@
 <div class="tl-pagina">
     @include('taller._menu')
 
-    <div class="tl-acciones justify-content-end">
+    {{-- Buscador y semáforo filtran la tabla sin volver a consultar la base --}}
+    <div class="tl-acciones">
+        <div class="d-flex flex-wrap gap-2">
+            <input type="search" id="filtroBuscar" class="form-control w-auto" placeholder="Buscar insumo" aria-label="Buscar insumo">
+            <select id="filtroSemaforo" class="form-select w-auto" aria-label="Estado del stock">
+                <option value="">Todos los estados</option>
+                <option value="bajo">Bajo el mínimo</option>
+                <option value="cerca">Cerca del mínimo</option>
+                <option value="suficiente">Suficiente</option>
+            </select>
+        </div>
         <select id="filtroTienda" class="form-select w-auto" aria-label="Sucursal">
             @foreach ($tiendas as $tienda)
                 <option value="{{ $tienda->id }}" @selected($tienda->id === $tiendaId)>{{ $tienda->nombre }} ({{ $tienda->codigo }})</option>
@@ -73,6 +83,14 @@
                 <h2><i class="bi bi-exclamation-triangle"></i> Lotes por vencer</h2>
             </div>
             <ul class="list-group list-group-flush" id="listaPorVencer">
+                <li class="list-group-item bg-transparent">Cargando…</li>
+            </ul>
+
+            {{-- Lotes ya vencidos con existencia: se pasan a merma con un botón --}}
+            <div class="card-header border-top">
+                <h2><i class="bi bi-trash3"></i> Lotes vencidos</h2>
+            </div>
+            <ul class="list-group list-group-flush" id="listaVencidos" data-merma="{{ route('api.admin.inventario.lotes.merma', ['lote' => 0]) }}">
                 <li class="list-group-item bg-transparent">Cargando…</li>
             </ul>
         </div>

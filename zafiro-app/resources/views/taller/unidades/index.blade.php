@@ -13,7 +13,8 @@
 <div class="tl-pagina">
     @include('taller._menu')
 
-    <div class="tl-acciones justify-content-end">
+    <div class="tl-acciones">
+        <input type="search" id="filtroBuscar" class="form-control w-auto" placeholder="Buscar unidad" aria-label="Buscar unidad">
         <button class="btn btn-primary" id="btnNuevaUnidad">
             <i class="bi bi-plus-lg"></i> Nueva unidad
         </button>
