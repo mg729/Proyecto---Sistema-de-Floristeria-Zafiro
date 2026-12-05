@@ -63,6 +63,7 @@
             arreglo: boton.dataset.arreglo ?? null,
             variante: boton.dataset.variante ?? null,
             cantidad: Number(boton.dataset.cantidad ?? 1),
+            irAlCarrito: boton.dataset.irCarrito === '1',
         };
 
         if (boton.dataset.endpoint) {

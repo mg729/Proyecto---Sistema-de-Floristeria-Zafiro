@@ -25,9 +25,7 @@ $banners = [
                     Elige un arreglo del catálogo o diséñalo tú mismo en 3D. Tú escoges la fecha y el turno de
                     entrega, nosotros nos encargamos del resto.
                 </p>
-                <div class="d-flex flex-wrap gap-3 mt-4">
-                    <a class="btn zf-boton-principal" href="{{ route('catalogo') }}">Elegir mis flores</a>
-                </div>
+                
             </div>
             <div class="col-lg-7 col-xl-6">
                 <div class="carousel-indicators zf-banner-indicadores">
@@ -133,36 +131,63 @@ $banners = [
     </div>
 </section>
 
-<section class="zf-seccion zf-seccion--rosa">
+<section class="zf-seccion zf-seccion--rosa" id="promociones-descuentos">
     <div class="container">
         <div class="text-center mb-5">
-            <span class="zf-etiqueta">Ocasiones</span>
-            <h2 class="display-6 mt-3">Cada momento, bien hecho.</h2>
-            <p class="text-muted mb-0">Algunas cosas se dicen mejor con flores.</p>
+            <span class="zf-etiqueta">Promociones</span>
+            <h2 class="display-6 mt-3">Descuentos y promociones activos.</h2>
+            <p class="text-muted mb-0">Aprovecha las promociones vigentes ahora mismo.</p>
         </div>
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="zf-tarjeta p-4 h-100">
-                    <h3 class="h5">Bodas y celebraciones</h3>
-                    <p class="text-muted">Desde el ramo de la novia hasta los centros de mesa, diseñados contigo.</p>
-                    <a class="btn zf-boton-secundario btn-sm" href="{{ route('catalogo') }}">Planear mi evento</a>
+
+        @if ($promociones->isNotEmpty())
+            <div class="d-flex justify-content-between align-items-end gap-3 mb-3">
+                <div>
+                    <h3 class="h5 mb-1">Promociones activas</h3>
+                    <p class="text-muted small mb-0">Descuentos que se aplican automáticamente al comprar los arreglos participantes.</p>
                 </div>
+                <span class="badge bg-white text-dark border">{{ $promociones->count() }} vigentes</span>
             </div>
-            <div class="col-md-4">
-                <div class="zf-tarjeta p-4 h-100">
-                    <h3 class="h5">Condolencias</h3>
-                    <p class="text-muted">Un tributo sereno, preparado con cuidado y entregado a tiempo.</p>
-                    <a class="btn zf-boton-secundario btn-sm" href="{{ route('catalogo') }}">Enviar un arreglo</a>
-                </div>
+
+            <div class="row g-4 mb-5">
+                @foreach ($promociones as $promocion)
+                    @php
+                        $valor = (float) $promocion->valor;
+                        $descuento = $promocion->tipo_descuento === 'porcentaje'
+                            ? rtrim(rtrim(number_format($valor, 2, '.', ''), '0'), '.') . '%'
+                            : 'L ' . number_format($valor, 2, '.', ',');
+                        $alcance = $promocion->ocasion
+                            ? 'Válida en ' . $promocion->ocasion->nombre
+                            : ($promocion->arreglos->isNotEmpty()
+                                ? 'Válida en ' . $promocion->arreglos->take(2)->pluck('nombre')->implode(', ') . ($promocion->arreglos->count() > 2 ? ' y más' : '')
+                                : 'Válida en todos los arreglos');
+                        if ($promocion->tienda) {
+                            $alcance .= ' · ' . $promocion->tienda->nombre;
+                        }
+                    @endphp
+                    <div class="col-md-6 col-xl-4">
+                        <article class="zf-tarjeta p-4 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <span class="zf-etiqueta">{{ $promocion->tipo_descuento === 'porcentaje' ? 'Descuento' : 'Bono' }}</span>
+                                <span class="badge bg-dark fs-6">{{ $descuento }}</span>
+                            </div>
+                            <h4 class="h5 mt-3">{{ $promocion->nombre }}</h4>
+                            <p class="text-muted small flex-grow-1">{{ $promocion->descripcion }}</p>
+                            <div class="small text-muted mb-3">
+                                <div><i class="bi bi-calendar3 me-1"></i>Vigente hasta {{ $promocion->fecha_fin->format('d/m/Y') }}</div>
+                                <div><i class="bi bi-shop me-1"></i>{{ $alcance }}</div>
+                            </div>
+                            <a class="btn zf-boton-secundario btn-sm align-self-start" href="{{ route('catalogo', ['promocion' => $promocion->id]) }}">Ver arreglos</a>
+                        </article>
+                    </div>
+                @endforeach
             </div>
-            <div class="col-md-4">
-                <div class="zf-tarjeta p-4 h-100">
-                    <h3 class="h5">Regalos y cumpleaños</h3>
-                    <p class="text-muted">Flores con chocolates, peluches o globos y una tarjeta escrita por ti.</p>
-                    <a class="btn zf-boton-secundario btn-sm" href="{{ route('catalogo') }}">Ver regalos</a>
-                </div>
+        @endif
+
+        @if ($promociones->isEmpty())
+            <div class="zf-tarjeta p-4 text-center">
+                <p class="text-muted mb-0">No hay promociones activas en este momento.</p>
             </div>
-        </div>
+        @endif
     </div>
 </section>
 
@@ -189,7 +214,7 @@ $banners = [
                 <span class="zf-etiqueta">Visítanos en tienda</span>
                 <h2 class="display-6 mt-3">Pasa por un tallo suelto, un ramo listo o una idea.</h2>
                 <p class="text-muted">{{ $empresa?->direccion_fiscal ?? 'Dirección fiscal no disponible.' }}</p>
-                <a class="btn zf-boton-secundario" href="https://maps.app.goo.gl/ggfBx3Rqpx1zP6P39" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+                <a class="btn zf-boton-secundario" href="https://maps.app.goo.gl/MSRQfGnVWMgNkaht6" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
             </div>
         </div>
     </div>
