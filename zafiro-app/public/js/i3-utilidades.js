@@ -117,7 +117,8 @@ const ESTADO_ZAFIRO = {
 
 function chip(texto, color = '') {
     const zafiro = ESTADO_ZAFIRO[color] ?? '';
-    return `<span class="badge rounded-pill zf-badge-estado ${zafiro} zf-chip ${color}">${escaparHtml(texto)}</span>`;
+    const neutro = zafiro ? '' : 'text-bg-light border';
+    return `<span class="badge rounded-pill zf-badge-estado ${zafiro} ${neutro} zf-chip ${color}">${escaparHtml(texto)}</span>`;
 }
 
 function chipVigencia(item) {
@@ -133,8 +134,28 @@ function chipActivo(activo) {
 }
 
 function botonesFila(textoBorrar = 'Desactivar') {
-    return `<button type="button" class="btn btn-sm btn-suave zf-boton-secundario" data-accion="editar">Editar</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-accion="borrar">${textoBorrar}</button>`;
+    const icono = textoBorrar === 'Eliminar' ? 'bi-trash3' : 'bi-slash-circle';
+    const estiloBorrar = [
+        '--bs-btn-color: var(--zf-burgundy, #800020)',
+        '--bs-btn-bg: #fff',
+        '--bs-btn-border-color: var(--zf-rosa-suave, #f8cdd4)',
+        '--bs-btn-hover-color: #fff',
+        '--bs-btn-hover-bg: var(--zf-rosa-antiguo, #c4455a)',
+        '--bs-btn-hover-border-color: var(--zf-rosa-antiguo, #c4455a)',
+        '--bs-btn-active-color: #fff',
+        '--bs-btn-active-bg: var(--zf-burgundy, #800020)',
+        '--bs-btn-active-border-color: var(--zf-burgundy, #800020)',
+        'border-width: 2px',
+    ].join('; ');
+
+    return `<div class="d-inline-flex gap-2">
+                <button type="button" class="btn btn-sm rounded-pill px-3 btn-suave zf-boton-secundario" data-accion="editar">
+                    <i class="bi bi-pencil"></i> Editar
+                </button>
+                <button type="button" class="btn btn-sm rounded-pill px-3" style="${estiloBorrar}" data-accion="borrar">
+                    <i class="bi ${icono}"></i> ${textoBorrar}
+                </button>
+            </div>`;
 }
 
 

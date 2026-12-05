@@ -9,7 +9,31 @@
 @endpush
 
 @section('content')
-<div class="d-flex justify-content-end mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <form method="GET" action="{{ route('admin.promociones.index') }}" class="d-flex flex-wrap align-items-end gap-2" role="search">
+        <div>
+            <label class="form-label small mb-1" for="buscarPromocion">Buscar</label>
+            <input type="search" class="form-control" id="buscarPromocion" name="buscar" value="{{ $buscar }}"
+                   placeholder="Nombre, descripción u ocasión" maxlength="60" style="width: 260px;">
+        </div>
+        <div>
+            <label class="form-label small mb-1" for="estadoPromocion">Estado</label>
+            <select class="form-select" id="estadoPromocion" name="estado" style="width: 170px;" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                @foreach (['vigente' => 'Vigentes', 'programado' => 'Programadas', 'vencido' => 'Vencidas', 'inactivo' => 'Inactivas'] as $valor => $texto)
+                    <option value="{{ $valor }}" @selected($estado === $valor)>{{ $texto }}</option>
+                @endforeach
+            </select>
+        </div>
+        <button type="submit" class="btn zf-boton-secundario"><i class="bi bi-search"></i> Buscar</button>
+        @if ($buscar !== '' || $estado !== '')
+           <a class="btn rounded-pill px-3" href="{{ route('admin.promociones.index') }}"
+               style="--bs-btn-color: var(--zf-burgundy); --bs-btn-border-color: transparent; --bs-btn-hover-color: var(--zf-rosa-antiguo); --bs-btn-hover-bg: var(--zf-gris-rosado); --bs-btn-hover-border-color: transparent; --bs-btn-active-bg: var(--zf-rosa-suave);">
+                <i class="bi bi-x-circle"></i> Limpiar
+            </a>
+        @endif
+    </form>
+
     <button type="button" class="btn zf-boton-principal" id="btnNuevaPromocion">
         <i class="bi bi-plus-lg"></i> Nueva promoción
     </button>
@@ -32,7 +56,11 @@
                 @forelse ($promociones as $promocion)
                     <tr data-id="{{ $promocion->id }}" data-json='@json($promocion)'></tr>
                 @empty
-                    <tr data-vacio><td colspan="6" class="text-center py-4">No hay promociones registradas.</td></tr>
+                    <tr data-vacio>
+                        <td colspan="6" class="text-center py-4">
+                            {{ $buscar !== '' || $estado !== '' ? 'No hay promociones que coincidan con la búsqueda.' : 'No hay promociones registradas.' }}
+                        </td>
+                    </tr>
                 @endforelse
             </tbody>
         </table>

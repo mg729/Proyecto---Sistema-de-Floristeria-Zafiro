@@ -9,7 +9,31 @@
 @endpush
 
 @section('content')
-<div class="d-flex justify-content-end mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <form method="GET" action="{{ route('admin.cupones.index') }}" class="d-flex flex-wrap align-items-end gap-2" role="search">
+        <div>
+            <label class="form-label small mb-1" for="buscarCupon">Buscar</label>
+            <input type="search" class="form-control" id="buscarCupon" name="buscar" value="{{ $buscar }}"
+                   placeholder="Código o descripción" maxlength="60" style="width: 260px;">
+        </div>
+        <div>
+            <label class="form-label small mb-1" for="estadoCupon">Estado</label>
+            <select class="form-select" id="estadoCupon" name="estado" style="width: 170px;" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                @foreach (['vigente' => 'Vigentes', 'programado' => 'Programados', 'vencido' => 'Vencidos', 'inactivo' => 'Inactivos'] as $valor => $texto)
+                    <option value="{{ $valor }}" @selected($estado === $valor)>{{ $texto }}</option>
+                @endforeach
+            </select>
+        </div>
+        <button type="submit" class="btn zf-boton-secundario"><i class="bi bi-search"></i> Buscar</button>
+        @if ($buscar !== '' || $estado !== '')
+           <a class="btn rounded-pill px-3" href="{{ route('admin.cupones.index') }}"
+               style="--bs-btn-color: var(--zf-burgundy); --bs-btn-border-color: transparent; --bs-btn-hover-color: var(--zf-rosa-antiguo); --bs-btn-hover-bg: var(--zf-gris-rosado); --bs-btn-hover-border-color: transparent; --bs-btn-active-bg: var(--zf-rosa-suave);">
+                <i class="bi bi-x-circle"></i> Limpiar
+            </a>
+        @endif
+    </form>
+
     <button type="button" class="btn zf-boton-principal" id="btnNuevoCupon">
         <i class="bi bi-plus-lg"></i> Nuevo cupón
     </button>
@@ -33,7 +57,11 @@
                 @forelse ($cupones as $cupon)
                     <tr data-id="{{ $cupon->id }}" data-json='@json($cupon)'></tr>
                 @empty
-                    <tr data-vacio><td colspan="7" class="text-center py-4">No hay cupones registrados.</td></tr>
+                    <tr data-vacio>
+                        <td colspan="7" class="text-center py-4">
+                            {{ $buscar !== '' || $estado !== '' ? 'No hay cupones que coincidan con la búsqueda.' : 'No hay cupones registrados.' }}
+                        </td>
+                    </tr>
                 @endforelse
             </tbody>
         </table>
