@@ -48,6 +48,9 @@
                                 <ul class="dropdown-menu dropdown-menu-end zf-dropdown-usuario">
                                     @if (Route::has('cuenta.perfil') && $usuarioAutenticado?->cliente)
                                         <li><a class="dropdown-item" href="{{ route('cuenta.perfil') }}">Perfil</a></li>
+                                        @if (Route::has('cuenta.pedidos'))
+                                            <li><a class="dropdown-item" href="{{ route('cuenta.pedidos') }}">Mis pedidos</a></li>
+                                        @endif
                                         <li><hr class="dropdown-divider"></li>
                                     @endif
                                     <li>
