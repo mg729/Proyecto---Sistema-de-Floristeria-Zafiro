@@ -24,7 +24,14 @@
         <div class="container-fluid">
             <div class="row min-vh-100">
                 <aside class="col-lg-2 col-xl-2 zf-barra-lateral p-3">
-                    <a class="navbar-brand text-white d-block mb-4" href="{{ route('inicio') }}">Zafiro <span class="fst-italic">Floristería</span></a>
+                    <a class="navbar-brand text-white d-inline-flex align-items-center gap-2 mb-4" href="{{ route('inicio') }}">
+                        <svg class="marca-gema" viewBox="0 0 40 40" aria-hidden="true">
+                            <path d="M8 14 L14 6 H26 L32 14 L20 34 Z" fill="#C4455A" />
+                            <path d="M8 14 H32 L20 34 Z" fill="#A83648" />
+                            <path d="M14 6 L20 14 L26 6 Z" fill="#F8CDD4" />
+                        </svg>
+                        <span>Zafiro <span class="fst-italic">Floristería</span></span>
+                    </a>
                     <p class="small text-white-50 text-uppercase mb-2">{{ $esFlorista ? 'Panel del taller' : ($esRepartidor ? 'Panel de entregas' : 'Panel administrativo') }}</p>
                     @php
                         $rolNav = auth()->user()?->rolSlug();
