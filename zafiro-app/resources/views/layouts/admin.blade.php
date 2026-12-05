@@ -55,10 +55,12 @@
                             <p class="small text-white-50 text-uppercase mt-3 mb-1">Inventario</p>
                             <a class="nav-link {{ $activo('admin.insumos.*') }}" href="{{ route('admin.insumos.index') }}"><i class="bi bi-box-seam"></i><span>Insumos</span></a>
                             <a class="nav-link {{ $activo('admin.inventario.*') }}" href="{{ route('admin.inventario.index') }}"><i class="bi bi-shop"></i><span>Inventario por tienda</span></a>
+                            <a class="nav-link {{ $activo('admin.proveedores.*') }}" href="{{ route('admin.proveedores.index') }}"><i class="bi bi-truck"></i><span>Proveedores</span></a>
                             <a class="nav-link {{ $activo('admin.unidades.*') }}" href="{{ route('admin.unidades.index') }}"><i class="bi bi-rulers"></i><span>Unidades</span></a>
                             <a class="nav-link {{ $activo('admin.categorias-insumo.*') }}" href="{{ route('admin.categorias-insumo.index') }}"><i class="bi bi-tags"></i><span>Categorías</span></a>
 
                             <p class="small text-white-50 text-uppercase mt-3 mb-1">Administración</p>
+                            <a class="nav-link {{ $activo('admin.clientes') }}" href="{{ route('admin.clientes') }}"><i class="bi bi-person-hearts"></i><span>Clientes</span></a>
                             <a class="nav-link {{ $activo('admin.empleados') }}" href="{{ route('admin.empleados') }}"><i class="bi bi-people"></i><span>Empleados</span></a>
                             <a class="nav-link {{ $activo('facturas.*') }}" href="{{ route('facturas.index') }}"><i class="bi bi-receipt"></i><span>Facturas</span></a>
                             <a class="nav-link {{ $activo('admin.configuracion-fiscal') }}" href="{{ route('admin.configuracion-fiscal') }}"><i class="bi bi-gear"></i><span>Configuración fiscal</span></a>
