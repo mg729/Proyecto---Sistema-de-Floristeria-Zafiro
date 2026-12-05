@@ -8,6 +8,7 @@
         'pendiente' => ['clase' => 'pendiente', 'texto' => 'Pendiente'],
         'en_armado' => ['clase' => 'armado', 'texto' => 'En armado'],
         'listo' => ['clase' => 'listo', 'texto' => 'Listo para entregar'],
+        'listo_para_entregar' => ['clase' => 'listo', 'texto' => 'Listo para entregar'],
         'pagado' => ['clase' => 'pagado', 'texto' => 'Pagado'],
         'en_ruta' => ['clase' => 'en-ruta', 'texto' => 'En ruta'],
         'entregado' => ['clase' => 'entregado', 'texto' => 'Entregado'],

@@ -46,8 +46,8 @@
                                     {{ $usuarioAutenticado?->nombre ?? $usuarioAutenticado?->name ?? $usuarioAutenticado?->email }}
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end zf-dropdown-usuario">
-                                    @if (Route::has('perfil'))
-                                        <li><a class="dropdown-item" href="{{ route('perfil') }}">Mi cuenta</a></li>
+                                    @if (Route::has('cuenta.perfil') && $usuarioAutenticado?->cliente)
+                                        <li><a class="dropdown-item" href="{{ route('cuenta.perfil') }}">Perfil</a></li>
                                         <li><hr class="dropdown-divider"></li>
                                     @endif
                                     <li>

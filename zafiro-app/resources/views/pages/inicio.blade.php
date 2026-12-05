@@ -5,12 +5,12 @@
 @section('content')
 @php
 $banners = [
-['archivo' => 'banner-rosas.jpg', 'titulo' => 'Rosas que hablan por ti'],
+['archivo' => 'banner-arreglo-elegante.jpg', 'titulo' => 'Arreglos únicos Zafiro'],
 ['archivo' => 'banner-ramo-primavera.jpg', 'titulo' => 'Ramos hechos a mano'],
 ['archivo' => 'banner-flores-blancas.jpg', 'titulo' => 'Flores para cada ocasión'],
 ['archivo' => 'banner-ramo-rosado.jpg', 'titulo' => 'Detalles que enamoran'],
 ['archivo' => 'banner-jardin.jpg', 'titulo' => 'Frescura recién cortada'],
-['archivo' => 'banner-arreglo-elegante.jpg', 'titulo' => 'Arreglos únicos Zafiro'],
+['archivo' => 'banner-rosas.jpg', 'titulo' => 'Rosas que hablan por ti'],
 ];
 @endphp
 
@@ -74,10 +74,10 @@ $banners = [
             <p class="text-muted mb-0">Cada ocasión tiene su flor. Encuentra la tuya.</p>
         </div>
 
-        <div class="d-flex flex-wrap justify-content-center gap-2 mb-5" data-filtro-ocasiones>
-            <button class="btn btn-sm zf-boton-principal active" type="button" data-ocasion-filtro="todos">Todos</button>
+        <div class="zf-filtros-inicio d-flex flex-nowrap align-items-center gap-2 mb-5" data-filtro-ocasiones>
+            <button class="btn btn-sm zf-boton-filtro zf-boton-principal active" type="button" data-ocasion-filtro="todos">Todos</button>
             @foreach ($ocasiones as $ocasion)
-            <button class="btn btn-sm zf-boton-secundario" type="button" data-ocasion-filtro="{{ $ocasion->slug }}">{{ $ocasion->nombre }}</button>
+            <button class="btn btn-sm zf-boton-filtro btn-outline-secondary" type="button" data-ocasion-filtro="{{ $ocasion->slug }}">{{ $ocasion->nombre }}</button>
             @endforeach
         </div>
 
@@ -252,6 +252,8 @@ $banners = [
             const filtro = boton.dataset.ocasionFiltro;
             contenedorFiltros.querySelectorAll('[data-ocasion-filtro]').forEach((item) => {
                 item.classList.toggle('active', item === boton);
+                item.classList.toggle('zf-boton-principal', item === boton);
+                item.classList.toggle('btn-outline-secondary', item !== boton);
             });
             tarjetas.forEach((tarjeta) => {
                 const slugs = (tarjeta.dataset.ocasion || '').split(',').filter(Boolean);
