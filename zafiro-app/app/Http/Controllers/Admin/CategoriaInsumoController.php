@@ -10,12 +10,15 @@ use Illuminate\Support\Str;
 
 class CategoriaInsumoController extends Controller
 {
-    public function index(Request $request)
+    // web.php: la pantalla
+    public function pantalla()
     {
-        if (! $request->wantsJson()) {
-            return view('taller.categorias.index');
-        }
+        return view('taller.categorias.index');
+    }
 
+    // api.php: la lista en JSON que pinta categorias.js
+    public function index()
+    {
         $categorias = CategoriaInsumo::withCount('insumos')->orderBy('orden')->orderBy('nombre')->get();
 
         return response()->json(['datos' => $categorias]);
@@ -39,7 +42,7 @@ class CategoriaInsumoController extends Controller
 
     public function destroy(CategoriaInsumo $categoria)
     {
-        // La llave foránea es restrict: no se puede borrar una categoría que usan los insumos
+        // La llave foranea es restrict: no se puede borrar una categoria que usan los insumos
         if ($categoria->insumos()->exists()) {
             return response()->json(['mensaje' => 'No se puede eliminar: hay insumos en esta categoría.'], 409);
         }
@@ -49,7 +52,7 @@ class CategoriaInsumoController extends Controller
         return response()->json(['mensaje' => 'Categoría eliminada.']);
     }
 
-    // El slug se arma del nombre; el orden vacío queda en 0
+    // El slug se arma del nombre; el orden vacio queda en 0
     private function datos(CategoriaInsumoRequest $request): array
     {
         $datos = $request->validated();

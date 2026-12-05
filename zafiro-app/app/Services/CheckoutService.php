@@ -179,7 +179,8 @@ class CheckoutService
      */
     private function conectarServiciosDeOtros(Pedido $pedido): void
     {
-        // I5 -> InventarioService: pendiente, aún no existe
+        // I5 -> InventarioService: verifica el stock de la tienda y descuenta las recetas (PEPS)
+        //app(InventarioService::class)->consumirPedido($pedido);
 
         if ($pedido->pagos()->where('estado', 'aprobado')->exists()) {
             try {

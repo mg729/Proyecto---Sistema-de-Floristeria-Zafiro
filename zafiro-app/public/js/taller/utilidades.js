@@ -22,7 +22,8 @@ const Zafiro = (() => {
         }
 
         const respuesta = await fetch(url, opciones);
-        const json = await respuesta.json().catch(() => ({}));
+        const esJson = (respuesta.headers.get('content-type') ?? '').includes('application/json');
+        const json = esJson ? await respuesta.json() : {};
 
         if (!respuesta.ok) {
             const mensajes = {
@@ -35,6 +36,12 @@ const Zafiro = (() => {
                 mensaje: json.mensaje ?? mensajes[respuesta.status] ?? 'Ocurrió un error. Intente de nuevo.',
                 errors: json.errors ?? {},
             };
+        }
+
+        // Si llega HTML en vez de JSON, la dirección es de web.php (una pantalla) y no de api.php
+        if (!esJson) {
+            console.error('No llegó JSON desde', url);
+            throw { estado: respuesta.status, mensaje: `La dirección ${url} no devolvió datos JSON. Revise que la vista use una ruta api.…`, errors: {} };
         }
 
         return json;
@@ -50,7 +57,7 @@ const Zafiro = (() => {
     // Quita las marcas rojas y los mensajes de error de un formulario
     function limpiarErrores(form) {
         form.querySelectorAll('.is-invalid').forEach((campo) => campo.classList.remove('is-invalid'));
-        form.querySelectorAll('.zf-error').forEach((mensaje) => mensaje.remove());
+        form.querySelectorAll('.tl-error').forEach((mensaje) => mensaje.remove());
     }
 
     // Pone cada mensaje de error (respuesta 422 de Laravel) debajo de su campo
@@ -65,7 +72,7 @@ const Zafiro = (() => {
 
             control.classList.add('is-invalid');
             const aviso = document.createElement('div');
-            aviso.className = 'invalid-feedback d-block zf-error';
+            aviso.className = 'invalid-feedback d-block tl-error';
             aviso.textContent = mensajes[0];
             control.insertAdjacentElement('afterend', aviso);
             primero = primero ?? control;
@@ -76,11 +83,19 @@ const Zafiro = (() => {
 
     // Aviso pequeño arriba a la derecha que se cierra solo
     function mostrarAlerta(mensaje, tipo = 'success') {
-        const contenedor = document.getElementById('zfAlertas');
+        // El contenedor de avisos se crea la primera vez que se necesita
+        let contenedor = document.getElementById('tlAlertas');
+        if (!contenedor) {
+            contenedor = document.createElement('div');
+            contenedor.id = 'tlAlertas';
+            contenedor.className = 'position-fixed top-0 end-0 p-3';
+            contenedor.style.zIndex = '1100';
+            document.body.appendChild(contenedor);
+        }
         const alerta = document.createElement('div');
         alerta.className = `alert alert-${tipo} shadow-sm mb-2`;
         alerta.setAttribute('role', 'alert');
-        alerta.textContent = mensaje;
+        alerta.textContent = mensaje || 'Ocurrió un error. Abra F12 → Consola para ver el detalle.';
         contenedor.appendChild(alerta);
         setTimeout(() => alerta.remove(), 4000);
     }

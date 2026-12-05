@@ -29,8 +29,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>${c.orden}</td>
                 <td>${Zafiro.escaparHtml(c.nombre)}</td>
                 <td>${c.paso_creador
-                    ? `<span class="zf-chip">${c.paso_creador} · ${pasos[c.paso_creador] ?? ''}</span>`
-                    : '<span class="zf-chip zf-chip-gris">No aparece</span>'}</td>
+                    ? `<span class="tl-chip">${c.paso_creador} · ${pasos[c.paso_creador] ?? ''}</span>`
+                    : '<span class="tl-chip tl-chip-gris">No aparece</span>'}</td>
                 <td class="small">${Zafiro.escaparHtml(c.descripcion)}</td>
                 <td class="text-end">${c.insumos_count}</td>
                 <td class="text-end text-nowrap">
@@ -78,13 +78,11 @@ document.addEventListener('DOMContentLoaded', () => {
         Zafiro.limpiarErrores(form);
 
         const id = form.dataset.id;
-        const datos = new FormData(form);
-        if (id) {
-            datos.append('_method', 'PUT');
-        }
+        // Sin archivos: se manda como JSON con el verbo real (POST para crear, PUT para editar)
+        const datos = Object.fromEntries(new FormData(form));
 
         try {
-            const respuesta = await Zafiro.enviarJson(id ? `${url}/${id}` : url, 'POST', datos);
+            const respuesta = await Zafiro.enviarJson(id ? `${url}/${id}` : url, id ? 'PUT' : 'POST', datos);
             modal.hide();
             Zafiro.mostrarAlerta(respuesta.mensaje);
             cargar();

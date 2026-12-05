@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Http\Controllers\Taller;
+
+use App\Http\Controllers\Controller;
+use App\Models\Tienda;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * I5 - Pantalla 5.2: tablero Kanban de preparación.
+ * Pendiente, En Armado y Listo van por arreglo (pedido_items.estado_preparacion);
+ * En Ruta y Entregado van por pedido (estado del pedido).
+ * Se lee con DB::table porque los pedidos son tablas del I4 sin modelo todavía.
+ */
+class TableroController extends Controller
+{
+    // web.php: la pantalla con los filtros
+    public function pantalla(Request $request)
+    {
+        return view('taller.tablero.index', [
+            'esFlorista' => $request->user()->rolSlug() === 'florista',
+            'tiendas' => Tienda::orderBy('nombre')->get(),
+            'floristas' => $this->floristas(),
+        ]);
+    }
+
+    // api.php: las tarjetas de cada columna en JSON
+    public function index(Request $request)
+    {
+        $empleado = $request->user()->empleado;
+        $esFlorista = $request->user()->rolSlug() === 'florista';
+
+        $consulta = DB::table('pedido_items as i')
+            ->join('pedidos as p', 'p.id', '=', 'i.pedido_id')
+            ->join('estados_pedido as ep', 'ep.id', '=', 'p.estado_pedido_id')
+            ->join('clientes as c', 'c.id', '=', 'p.cliente_id')
+            ->join('users as uc', 'uc.id', '=', 'c.user_id')
+            ->leftJoin('entregas as en', 'en.pedido_id', '=', 'p.id')
+            ->leftJoin('turnos_entrega as t', 't.id', '=', 'en.turno_entrega_id')
+            ->leftJoin('empleados as ef', 'ef.id', '=', 'i.florista_id')
+            ->leftJoin('users as uf', 'uf.id', '=', 'ef.user_id')
+            ->where('ep.slug', '<>', 'cancelado')
+            ->select(
+                'i.id', 'i.pedido_id', 'i.descripcion', 'i.cantidad', 'i.estado_preparacion', 'i.florista_id',
+                'p.codigo', 'p.tienda_id', 'ep.slug as estado_pedido',
+                'uc.nombre as cliente_nombre', 'uc.apellido as cliente_apellido',
+                'en.fecha_entrega', 'en.fecha_hora_entrega', 'en.tipo as tipo_entrega', 't.nombre as turno',
+                'uf.nombre as florista_nombre', 'uf.apellido as florista_apellido'
+            )
+            ->orderBy('en.fecha_entrega')
+            ->orderBy('p.codigo');
+
+        // El florista solo ve los arreglos asignados a él; el admin puede filtrar
+        if ($esFlorista) {
+            $consulta->where('i.florista_id', $empleado?->id);
+        } elseif ($request->filled('florista')) {
+            $consulta->where('i.florista_id', $request->integer('florista'));
+        }
+
+        if ($request->filled('tienda')) {
+            $consulta->where('p.tienda_id', $request->integer('tienda'));
+        }
+
+        if ($request->filled('fecha')) {
+            $consulta->whereDate('en.fecha_entrega', $request->date('fecha'));
+        }
+
+        $items = $consulta->get();
+
+        return response()->json([
+            'datos' => [
+                'pendiente' => $this->porArreglo($items, 'pendiente', ['pendiente', 'en_armado']),
+                'en_armado' => $this->porArreglo($items, 'en_armado', ['pendiente', 'en_armado', 'listo_para_entregar']),
+                'listo' => $this->porArreglo($items, 'listo', ['en_armado', 'listo_para_entregar', 'pagado']),
+                'en_ruta' => $this->porPedido($items, 'en_ruta'),
+                'entregado' => $this->porPedido($items, 'entregado')->take(10)->values(),
+            ],
+        ]);
+    }
+
+    // api.php · GET /api/taller/arreglos/{item}/receta: insumos que lleva el arreglo, para armarlo
+    public function receta(Request $request, int $item)
+    {
+        $arreglo = DB::table('pedido_items as i')
+            ->join('pedidos as p', 'p.id', '=', 'i.pedido_id')
+            ->where('i.id', $item)
+            ->select('i.*', 'p.codigo')
+            ->first();
+
+        if (! $arreglo) {
+            return response()->json(['mensaje' => 'El arreglo no existe.'], 404);
+        }
+
+        // El florista solo puede ver la receta de sus propios arreglos
+        if ($request->user()->rolSlug() === 'florista' && (int) $arreglo->florista_id !== (int) $request->user()->empleado?->id) {
+            return response()->json(['mensaje' => 'Este arreglo no está asignado a usted.'], 403);
+        }
+
+        if ($arreglo->variante_arreglo_id) {
+            $insumos = DB::table('receta_items as r')
+                ->join('insumos as s', 's.id', '=', 'r.insumo_id')
+                ->join('unidades_medida as u', 'u.id', '=', 's.unidad_medida_id')
+                ->where('r.variante_arreglo_id', $arreglo->variante_arreglo_id)
+                ->select('s.nombre', 'r.cantidad', 'u.abreviatura as unidad')
+                ->orderBy('s.nombre')
+                ->get();
+        } else {
+            // Diseño personalizado: sus componentes más la base del diseño
+            $insumos = DB::table('diseno_componentes as d')
+                ->join('insumos as s', 's.id', '=', 'd.insumo_id')
+                ->join('unidades_medida as u', 'u.id', '=', 's.unidad_medida_id')
+                ->where('d.diseno_personalizado_id', $arreglo->diseno_personalizado_id)
+                ->select('s.nombre', 'd.cantidad', 'u.abreviatura as unidad')
+                ->orderBy('s.nombre')
+                ->get();
+
+            $base = DB::table('disenos_personalizados as dp')
+                ->join('insumos as s', 's.id', '=', 'dp.base_insumo_id')
+                ->join('unidades_medida as u', 'u.id', '=', 's.unidad_medida_id')
+                ->where('dp.id', $arreglo->diseno_personalizado_id)
+                ->select('s.nombre', DB::raw('1 as cantidad'), 'u.abreviatura as unidad')
+                ->first();
+
+            if ($base) {
+                $insumos->prepend($base);
+            }
+        }
+
+        return response()->json([
+            'datos' => [
+                'pedido' => $arreglo->codigo,
+                'descripcion' => $arreglo->descripcion,
+                'cantidad' => $arreglo->cantidad,
+                // Cantidad por arreglo × cuántos arreglos de ese tipo lleva el pedido
+                'insumos' => $insumos->map(fn ($s) => [
+                    'nombre' => $s->nombre,
+                    'cantidad' => round((float) $s->cantidad * $arreglo->cantidad, 2),
+                    'unidad' => $s->unidad,
+                ])->values(),
+            ],
+        ]);
+    }
+
+    // Una tarjeta por arreglo, solo si el pedido está en uno de los estados indicados
+    private function porArreglo(Collection $items, string $preparacion, array $estadosPedido): Collection
+    {
+        return $items
+            ->filter(fn ($i) => $i->estado_preparacion === $preparacion && in_array($i->estado_pedido, $estadosPedido, true))
+            ->map(fn ($i) => [
+                'item_id' => $i->id,
+                'pedido' => $i->codigo,
+                'cliente' => trim("{$i->cliente_nombre} {$i->cliente_apellido}"),
+                'entrega' => $this->textoEntrega($i),
+                'descripcion' => ($i->cantidad > 1 ? "{$i->cantidad} × " : '') . $i->descripcion,
+                'florista' => $i->florista_id ? trim("{$i->florista_nombre} {$i->florista_apellido}") : null,
+                'pago' => match ($i->estado_pedido) {
+                    'pagado' => 'Pagado',
+                    'listo_para_entregar' => 'Esperando pago',
+                    default => null,
+                },
+                'retiro' => $i->tipo_entrega === 'retiro_tienda',
+            ])
+            ->values();
+    }
+
+    // Una tarjeta por pedido (para En Ruta y Entregado), con todos sus arreglos
+    private function porPedido(Collection $items, string $estadoPedido): Collection
+    {
+        return $items
+            ->where('estado_pedido', $estadoPedido)
+            ->groupBy('pedido_id')
+            ->map(function ($arreglos) {
+                $primero = $arreglos->first();
+
+                return [
+                    'item_id' => null,
+                    'pedido' => $primero->codigo,
+                    'cliente' => trim("{$primero->cliente_nombre} {$primero->cliente_apellido}"),
+                    'entrega' => $this->textoEntrega($primero),
+                    'descripcion' => $arreglos->map(fn ($i) => ($i->cantidad > 1 ? "{$i->cantidad} × " : '') . $i->descripcion)->implode(', '),
+                    'florista' => $arreglos->pluck('florista_nombre')->filter()->unique()->implode(', ') ?: null,
+                    'pago' => 'Pagado',
+                    'retiro' => $primero->tipo_entrega === 'retiro_tienda',
+                    'entregado_en' => $primero->fecha_hora_entrega,
+                ];
+            })
+            ->sortByDesc('entregado_en')
+            ->values();
+    }
+
+    // "18 nov · Mañana"
+    private function textoEntrega(object $item): string
+    {
+        if (! $item->fecha_entrega) {
+            return 'Sin fecha de entrega';
+        }
+
+        $fecha = Carbon::parse($item->fecha_entrega)->locale('es')->translatedFormat('j M');
+
+        return $item->turno ? "{$fecha} · {$item->turno}" : $fecha;
+    }
+
+    // Empleados con rol florista, para el filtro del admin
+    private function floristas(): Collection
+    {
+        return DB::table('empleados as e')
+            ->join('roles as r', 'r.id', '=', 'e.rol_id')
+            ->join('users as u', 'u.id', '=', 'e.user_id')
+            ->where('r.slug', 'florista')
+            ->where('e.activo', true)
+            ->whereNull('e.deleted_at')
+            ->orderBy('u.nombre')
+            ->select('e.id', 'u.nombre', 'u.apellido')
+            ->get();
+    }
+}

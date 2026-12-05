@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tabla.innerHTML = unidades.map((u) => `
             <tr>
                 <td>${Zafiro.escaparHtml(u.nombre)}</td>
-                <td><span class="zf-chip">${Zafiro.escaparHtml(u.abreviatura)}</span></td>
+                <td><span class="tl-chip">${Zafiro.escaparHtml(u.abreviatura)}</span></td>
                 <td class="text-end">${u.insumos_count}</td>
                 <td class="text-end text-nowrap">
                     <button class="btn btn-sm btn-suave" data-editar="${u.id}" title="Editar" aria-label="Editar"><i class="bi bi-pencil"></i></button>
@@ -71,13 +71,11 @@ document.addEventListener('DOMContentLoaded', () => {
         Zafiro.limpiarErrores(form);
 
         const id = form.dataset.id;
-        const datos = new FormData(form);
-        if (id) {
-            datos.append('_method', 'PUT');
-        }
+        // Sin archivos: se manda como JSON con el verbo real (POST para crear, PUT para editar)
+        const datos = Object.fromEntries(new FormData(form));
 
         try {
-            const respuesta = await Zafiro.enviarJson(id ? `${url}/${id}` : url, 'POST', datos);
+            const respuesta = await Zafiro.enviarJson(id ? `${url}/${id}` : url, id ? 'PUT' : 'POST', datos);
             modal.hide();
             Zafiro.mostrarAlerta(respuesta.mensaje);
             cargar();

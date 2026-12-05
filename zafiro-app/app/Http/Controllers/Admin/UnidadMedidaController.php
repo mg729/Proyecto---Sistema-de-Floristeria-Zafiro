@@ -9,13 +9,15 @@ use Illuminate\Http\Request;
 
 class UnidadMedidaController extends Controller
 {
-    // La vista se carga normal; la tabla la llena JS pidiendo este mismo metodo en JSON
-    public function index(Request $request)
+    // web.php: la pantalla
+    public function pantalla()
     {
-        if (! $request->wantsJson()) {
-            return view('taller.unidades.index');
-        }
+        return view('taller.unidades.index');
+    }
 
+    // api.php: la lista en JSON que pinta unidades.js
+    public function index()
+    {
         $unidades = UnidadMedida::withCount('insumos')->orderBy('nombre')->get();
 
         return response()->json(['datos' => $unidades]);
