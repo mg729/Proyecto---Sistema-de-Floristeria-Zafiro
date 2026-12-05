@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 // Integrante 1
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\ClienteController;
 use App\Http\Controllers\Admin\ConfiguracionFiscalController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Cuenta\HistorialPedidoController;
@@ -97,6 +98,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 
 // I1 - Pantalla 1.3: empleados (solo administrador)
 Route::get('/admin/empleados', [EmpleadoController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('admin.empleados');
+
+// I1 - Clientes: lista, clientes frecuentes y acceso (solo administrador)
+Route::get('/admin/clientes', [ClienteController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('admin.clientes');
 
 // I1 - Pantalla 1.2: perfil del cliente
 Route::get('/cuenta/perfil', [PerfilController::class, 'show'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');

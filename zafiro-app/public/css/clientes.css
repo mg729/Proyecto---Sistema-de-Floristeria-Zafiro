@@ -1,0 +1,29 @@
+.cli-persona strong,
+.cli-persona .emp-correo {
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.cli-avatar {
+    overflow: hidden;
+}
+
+.cli-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cli-frecuente {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.3rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: #385A30;
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}

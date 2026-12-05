@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 // Integrante 1
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\AutorizacionCaiController;
+use App\Http\Controllers\Admin\ClienteController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Admin\EmpresaController;
 use App\Http\Controllers\Admin\PuntoEmisionController;
@@ -50,6 +51,12 @@ Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->m
 Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::apiResource('empleados', EmpleadoController::class)->except('destroy');
     Route::patch('/empleados/{empleado}/estado', [EmpleadoController::class, 'estado'])->whereNumber('empleado')->name('empleados.estado');
+});
+
+// I1 - Clientes: lista, clientes frecuentes y acceso (solo administrador)
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::apiResource('clientes', ClienteController::class)->only('index');
+    Route::patch('/clientes/{cliente}/estado', [ClienteController::class, 'estado'])->whereNumber('cliente')->name('clientes.estado');
 });
 
 Route::middleware(['auth:sanctum', 'cliente'])->prefix('cuenta')->name('cuenta.')->group(function () {
