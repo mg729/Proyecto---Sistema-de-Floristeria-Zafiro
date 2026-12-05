@@ -11,11 +11,11 @@
 
 @section('content')
 <div class="tl-pagina">
-    @include('taller._menu')
 
     {{-- Filtros: cambian el tablero sin recargar --}}
     <div class="tl-acciones">
         <div class="d-flex flex-wrap gap-2">
+            <input type="search" id="filtroBuscar" class="form-control w-auto" placeholder="Buscar pedido o cliente" aria-label="Buscar pedido o cliente">
             <input type="date" id="filtroFecha" class="form-control w-auto" aria-label="Fecha de entrega">
             @unless ($esFlorista)
                 <select id="filtroTienda" class="form-select w-auto" aria-label="Sucursal">
@@ -38,7 +38,13 @@
     </div>
 
     {{-- Las tarjetas las pinta tablero.js con los datos de la base --}}
-    <div class="tl-tablero" id="tablero" data-url="{{ route('api.taller.tablero') }}" data-receta="{{ route('api.taller.arreglos.receta', ['item' => 0]) }}">
+    {{-- Las direcciones llevan un 0 que tablero.js cambia por el número del arreglo --}}
+    <div class="tl-tablero" id="tablero"
+         data-url="{{ route('api.taller.tablero') }}"
+         data-receta="{{ route('api.taller.arreglos.receta', ['item' => 0]) }}"
+         data-florista="{{ route('api.taller.arreglos.florista', ['item' => 0]) }}"
+         data-estado="{{ route('api.taller.arreglos.estado', ['item' => 0]) }}"
+         data-es-admin="{{ $esAdmin ? '1' : '0' }}">
         @foreach (['pendiente' => 'Pendiente', 'en_armado' => 'En Armado', 'listo' => 'Listo', 'en_ruta' => 'En Ruta', 'entregado' => 'Entregado'] as $clave => $titulo)
             <section class="tl-columna">
                 <h2>{{ $titulo }} <span class="tl-contador" id="contador-{{ $clave }}">0</span></h2>
@@ -54,6 +60,33 @@
         Pendiente, En Armado y Listo muestran cada arreglo; En Ruta y Entregado muestran el pedido completo.
         Un pedido listo sale a ruta solo después de pagado.
     </p>
+
+    {{-- Modal para asignar florista (solo admin) --}}
+    @if ($esAdmin)
+        <div class="modal fade" id="modalFlorista" tabindex="-1">
+            <div class="modal-dialog">
+                <form class="modal-content" id="formFlorista" novalidate>
+                    <div class="modal-header">
+                        <h2 class="modal-title h5">Asignar florista</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label" for="selectFlorista">Florista</label>
+                        <select id="selectFlorista" name="florista_id" class="form-select" required>
+                            <option value="">Seleccione…</option>
+                            @foreach ($floristas as $florista)
+                                <option value="{{ $florista->id }}">{{ $florista->nombre }} {{ $florista->apellido }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-suave" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Asignar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 
     {{-- Modal con la receta del arreglo --}}
     <div class="modal fade" id="modalReceta" tabindex="-1">

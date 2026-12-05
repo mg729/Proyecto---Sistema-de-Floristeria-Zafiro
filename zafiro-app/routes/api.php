@@ -30,8 +30,10 @@ use App\Http\Controllers\CreadorController;
 
 // Integrante 5
 use App\Http\Controllers\Admin\CategoriaInsumoController;
+use App\Http\Controllers\Admin\CompraInsumoController;
 use App\Http\Controllers\Admin\InsumoController;
 use App\Http\Controllers\Admin\InventarioController;
+use App\Http\Controllers\Admin\KardexController;
 use App\Http\Controllers\Admin\UnidadMedidaController;
 use App\Http\Controllers\Taller\RepartidorController;
 use App\Http\Controllers\Taller\TableroController;
@@ -113,6 +115,21 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('api.adm
     Route::patch('/inventario/{inventario}', [InventarioController::class, 'update'])
         ->whereNumber('inventario')
         ->name('inventario.update');
+
+    // Lote vencido → merma (descuenta el lote y deja el movimiento en el kardex)
+    Route::post('/inventario/lotes/{lote}/merma', [InventarioController::class, 'mermaVencido'])
+        ->whereNumber('lote')
+        ->name('inventario.lotes.merma');
+
+    // Compras: registrar en borrador, luego recibir (crea lotes) o anular
+    Route::get('/compras', [CompraInsumoController::class, 'index'])->name('compras.index');
+    Route::post('/compras', [CompraInsumoController::class, 'store'])->name('compras.store');
+    Route::patch('/compras/{compra}/estado', [CompraInsumoController::class, 'cambiarEstado'])
+        ->whereNumber('compra')
+        ->name('compras.estado');
+
+    // Kardex (solo lectura)
+    Route::get('/kardex', [KardexController::class, 'index'])->name('kardex.index');
 });
 
 // I5 - Alertas de inventario (las consume el dashboard del I2; la dirección no cambia)
@@ -126,11 +143,27 @@ Route::middleware(['auth:sanctum', 'rol:admin,florista'])->prefix('taller')->nam
     Route::get('/arreglos/{item}/receta', [TableroController::class, 'receta'])
         ->whereNumber('item')
         ->name('arreglos.receta');
+
+    // Acciones del Kanban: asignar florista (solo admin) y mover pendiente → en_armado → listo
+    Route::patch('/arreglos/{item}/florista', [TableroController::class, 'asignarFlorista'])
+        ->whereNumber('item')
+        ->name('arreglos.florista');
+    Route::patch('/arreglos/{item}/estado', [TableroController::class, 'cambiarEstado'])
+        ->whereNumber('item')
+        ->name('arreglos.estado');
 });
 
 // I5 - Entregas del repartidor
 Route::middleware(['auth:sanctum', 'rol:admin,repartidor'])->prefix('repartidor')->name('api.repartidor.')->group(function () {
     Route::get('/entregas', [RepartidorController::class, 'index'])->name('entregas');
+
+    // Acciones del repartidor: salir a ruta y confirmar con foto (POST porque lleva archivo)
+    Route::patch('/entregas/{entrega}/salida', [RepartidorController::class, 'salirARuta'])
+        ->whereNumber('entrega')
+        ->name('entregas.salida');
+    Route::post('/entregas/{entrega}/confirmacion', [RepartidorController::class, 'confirmarEntrega'])
+        ->whereNumber('entrega')
+        ->name('entregas.confirmacion');
 });
 /** ==== Fin Integrante 5 ==== */
 

@@ -30,8 +30,10 @@ use App\Http\Controllers\Cuenta\FechaEspecialController;
 
 // Integrante 5
 use App\Http\Controllers\Admin\CategoriaInsumoController;
+use App\Http\Controllers\Admin\CompraInsumoController;
 use App\Http\Controllers\Admin\InsumoController;
 use App\Http\Controllers\Admin\InventarioController;
+use App\Http\Controllers\Admin\KardexController;
 use App\Http\Controllers\Admin\UnidadMedidaController;
 use App\Http\Controllers\Taller\RepartidorController;
 use App\Http\Controllers\Taller\TableroController;
@@ -50,6 +52,8 @@ Route::prefix('admin')->name('admin.')
         Route::get('/categorias-insumo', [CategoriaInsumoController::class, 'pantalla'])->name('categorias-insumo.index');
         Route::get('/insumos', [InsumoController::class, 'pantalla'])->name('insumos.index');
         Route::get('/inventario', [InventarioController::class, 'pantalla'])->name('inventario.index');
+    Route::get('/compras', [CompraInsumoController::class, 'pantalla'])->name('compras.index');
+    Route::get('/kardex', [KardexController::class, 'pantalla'])->name('kardex.index');
     });
 
 // I5 - Pantalla 5.2: tablero del taller
