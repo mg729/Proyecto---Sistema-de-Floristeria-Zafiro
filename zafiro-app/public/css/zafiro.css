@@ -52,6 +52,12 @@ a {
     letter-spacing: 0.02em;
 }
 
+.zf-navbar .navbar-brand .marca-gema {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+}
+
 .zf-navbar .nav-link {
     color: var(--zf-negro);
     font-weight: 600;

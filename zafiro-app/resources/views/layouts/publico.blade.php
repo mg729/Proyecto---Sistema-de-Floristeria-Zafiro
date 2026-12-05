@@ -22,7 +22,14 @@
 
         <nav class="navbar navbar-expand-lg zf-navbar sticky-top">
             <div class="container">
-                <a class="navbar-brand" href="{{ route('inicio') }}">Zafiro <span class="fst-italic">Floristería</span></a>
+                <a class="navbar-brand d-inline-flex align-items-center gap-2" href="{{ route('inicio') }}">
+                    <svg class="marca-gema" viewBox="0 0 40 40" aria-hidden="true">
+                        <path d="M8 14 L14 6 H26 L32 14 L20 34 Z" fill="#C4455A" />
+                        <path d="M8 14 H32 L20 34 Z" fill="#A83648" />
+                        <path d="M14 6 L20 14 L26 6 Z" fill="#F8CDD4" />
+                    </svg>
+                    <span>Zafiro <span class="fst-italic">Floristería</span></span>
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#zfNavbarPublico" aria-controls="zfNavbarPublico" aria-expanded="false" aria-label="Alternar navegación">
                     <span class="navbar-toggler-icon"></span>
                 </button>
