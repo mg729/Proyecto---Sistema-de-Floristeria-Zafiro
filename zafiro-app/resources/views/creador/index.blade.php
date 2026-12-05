@@ -1,14 +1,38 @@
-@extends('taller.layout-temporal')
+@extends('layouts.publico')
 
-@section('titulo', 'Crea tu arreglo')
+@section('title', 'Crea tu arreglo · Floristería Zafiro')
 
-@section('contenido')
+@section('content')
 <style>
+    :root { --zf-verde: var(--zf-musgo); --zf-fondo: var(--zf-hueso); }
+    .zf-chip { display: inline-block; background: var(--zf-gris-rosado); color: var(--zf-verde); border-radius: 10px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+    .cr-pagina .card { border: 0; border-radius: 12px; }
+    .cr-pagina .btn, #crModal .btn { border-radius: 26px; font-weight: 700; }
+    .cr-pagina .btn-primary, #crModal .btn-primary {
+        --bs-btn-color: var(--zf-fondo); --bs-btn-bg: var(--zf-verde); --bs-btn-border-color: var(--zf-verde);
+        --bs-btn-hover-color: var(--zf-fondo); --bs-btn-hover-bg: #2B4625; --bs-btn-hover-border-color: #2B4625;
+        --bs-btn-active-bg: #2B4625; --bs-btn-active-border-color: #2B4625;
+        --bs-btn-disabled-bg: var(--zf-verde); --bs-btn-disabled-border-color: var(--zf-verde);
+    }
+    .cr-pagina .btn-outline-primary, #crModal .btn-outline-primary {
+        --bs-btn-color: var(--zf-verde); --bs-btn-border-color: var(--zf-verde);
+        --bs-btn-hover-color: var(--zf-fondo); --bs-btn-hover-bg: var(--zf-verde); --bs-btn-hover-border-color: var(--zf-verde);
+        --bs-btn-active-bg: var(--zf-verde); --bs-btn-active-border-color: var(--zf-verde);
+        --bs-btn-disabled-color: var(--zf-verde); --bs-btn-disabled-border-color: var(--zf-verde);
+        border-width: 2px;
+    }
+    .cr-pagina .btn-suave, #crModal .btn-suave {
+        --bs-btn-color: var(--zf-verde); --bs-btn-border-color: var(--zf-rosa-suave);
+        --bs-btn-hover-color: var(--zf-verde); --bs-btn-hover-bg: var(--zf-rosa-suave); --bs-btn-hover-border-color: var(--zf-rosa-suave);
+        --bs-btn-active-bg: var(--zf-rosa-suave); --bs-btn-active-border-color: var(--zf-rosa-suave);
+        border-width: 2px; background: transparent;
+    }
+    .zf-jardin { display: none !important; }
     .cr-app {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
         gap: 16px;
-        height: calc(100vh - 150px);
+        height: calc(100vh - 130px);
         min-height: 600px;
     }
 
@@ -115,7 +139,7 @@
     .cr-lineas li span:last-child { white-space: nowrap; }
     .cr-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
     .cr-total span { font-weight: 700; }
-    .cr-total strong { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 600; }
+    .cr-total strong { font-family: var(--zf-fuente-titulos); font-size: 30px; font-weight: 600; }
     .cr-botones { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
     .cr-guardar {
         margin-top: 16px; padding: 14px; border-radius: 12px;
@@ -226,7 +250,8 @@
     }
 </style>
 
-<div class="cr-app">
+<div class="container-fluid px-3 px-lg-5 py-4 cr-pagina">
+  <div class="cr-app">
     <section class="cr-escena" id="crEscena" aria-label="Vista 3D del arreglo">
         <canvas id="crCanvas" role="img" aria-label="Modelo 3D del arreglo. Arrastra para girarlo, usa la rueda para acercarte y toca la tarjeta para escribir en ella."></canvas>
 
@@ -353,6 +378,7 @@
             </div>
         </footer>
     </aside>
+</div>
 </div>
 
 <div class="modal fade" id="crModal" tabindex="-1" aria-labelledby="crModalTitulo" aria-hidden="true">
