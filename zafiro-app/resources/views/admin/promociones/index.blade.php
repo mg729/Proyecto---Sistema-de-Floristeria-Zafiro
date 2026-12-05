@@ -1,21 +1,23 @@
-@extends('taller.layout-temporal')
+@extends('layouts.admin')
 
+@section('title', 'Promociones · Floristería Zafiro')
 @section('titulo', 'Promociones')
+@section('subtitulo', 'Descuentos automáticos por ocasión o para arreglos específicos')
 
-@section('contenido')
-<div class="zf-titulo">
-    <div>
-        <h1>Promociones</h1>
-        <p>Descuentos automáticos por ocasión o para arreglos específicos.</p>
-    </div>
-    <button type="button" class="btn btn-primary" id="btnNuevaPromocion">
+@push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+@endpush
+
+@section('content')
+<div class="d-flex justify-content-end mb-3">
+    <button type="button" class="btn zf-boton-principal" id="btnNuevaPromocion">
         <i class="bi bi-plus-lg"></i> Nueva promoción
     </button>
 </div>
 
 <div class="card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover align-middle zf-tabla-admin">
             <thead>
                 <tr>
                     <th>Promoción</th>
@@ -36,8 +38,10 @@
         </table>
     </div>
 </div>
+@endsection
 
-<div class="modal fade" id="modalPromocion" tabindex="-1" aria-labelledby="tituloModalPromocion" aria-hidden="true">
+@section('modales')
+<div class="modal fade zf-modal" id="modalPromocion" tabindex="-1" aria-labelledby="tituloModalPromocion" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <form class="modal-content" id="formPromocion" novalidate>
             <div class="modal-header">
@@ -139,8 +143,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-suave" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary">Guardar</button>
+                <button type="button" class="btn zf-boton-secundario" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn zf-boton-principal">Guardar</button>
             </div>
         </form>
     </div>

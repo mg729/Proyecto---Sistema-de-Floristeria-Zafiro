@@ -108,8 +108,16 @@ function textoDescuento(item) {
     return item.tipo_descuento === 'porcentaje' ? `${Number(item.valor)} %` : `L ${dinero(item.valor)}`;
 }
 
+const ESTADO_ZAFIRO = {
+    'zf-chip-verde': 'zf-badge-estado--listo',
+    'zf-chip-rojo': 'zf-badge-estado--cancelado',
+    'zf-chip-amarillo': 'zf-badge-estado--pendiente',
+    'zf-chip-gris': '',
+};
+
 function chip(texto, color = '') {
-    return `<span class="zf-chip ${color}">${escaparHtml(texto)}</span>`;
+    const zafiro = ESTADO_ZAFIRO[color] ?? '';
+    return `<span class="badge rounded-pill zf-badge-estado ${zafiro} zf-chip ${color}">${escaparHtml(texto)}</span>`;
 }
 
 function chipVigencia(item) {
@@ -125,8 +133,8 @@ function chipActivo(activo) {
 }
 
 function botonesFila(textoBorrar = 'Desactivar') {
-    return `<button type="button" class="btn btn-sm btn-suave" data-accion="editar">Editar</button>
-            <button type="button" class="btn btn-sm btn-outline-primary" data-accion="borrar">${textoBorrar}</button>`;
+    return `<button type="button" class="btn btn-sm btn-suave zf-boton-secundario" data-accion="editar">Editar</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-accion="borrar">${textoBorrar}</button>`;
 }
 
 
