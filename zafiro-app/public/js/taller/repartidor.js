@@ -136,6 +136,13 @@ document.addEventListener('DOMContentLoaded', () => {
         evento.preventDefault();
         Zafiro.limpiarErrores(formEntrega);
 
+        // Aviso inmediato; el servidor vuelve a revisar los 4 candados
+        const foto = formEntrega.foto_evidencia.files[0];
+        if (foto && (!['image/jpeg', 'image/png', 'image/webp'].includes(foto.type) || foto.size > 4 * 1024 * 1024)) {
+            Zafiro.mostrarErrores(formEntrega, { foto_evidencia: ['Solo se permiten imágenes JPG, PNG o WEBP de máximo 4 MB.'] });
+            return;
+        }
+
         const enviar = formEntrega.querySelector('[type="submit"]');
         enviar.disabled = true;
         try {

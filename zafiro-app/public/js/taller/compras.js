@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const plantilla = document.getElementById('plantillaLinea');
     const modal = new bootstrap.Modal(document.getElementById('modalCompra'));
     const chips = { borrador: 'tl-chip-amarillo', recibida: 'tl-chip-verde', anulada: 'tl-chip-gris' };
+    // En la BD el estado se llama "borrador"; en pantalla se muestra este texto
+    const nombres = { borrador: 'Por recibir', recibida: 'Recibida', anulada: 'Anulada' };
 
     async function cargar() {
         const parametros = new URLSearchParams();
@@ -48,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>${Zafiro.escaparHtml(c.numero_documento ?? '—')}</td>
                     <td class="small">${insumos}</td>
                     <td class="text-end">${Zafiro.dinero(c.total)}</td>
-                    <td><span class="tl-chip ${chips[c.estado] ?? ''}">${Zafiro.escaparHtml(c.estado)}</span></td>
+                    <td><span class="tl-chip ${chips[c.estado] ?? ''}">${nombres[c.estado] ?? Zafiro.escaparHtml(c.estado)}</span></td>
                     <td class="text-end text-nowrap">${acciones}</td>
                 </tr>`;
         }).join('');
@@ -108,6 +110,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     lineas.addEventListener('input', calcularSubtotal);
+    lineas.addEventListener('change', (evento) => {
+        if (evento.target.dataset.campo !== 'insumo_id') return;
+        const costo = evento.target.selectedOptions[0]?.dataset.costo;
+        const campoCosto = evento.target.closest('[data-linea]').querySelector('[data-campo="costo_unitario"]');
+        if (costo && !campoCosto.value) {
+            campoCosto.value = costo;
+            calcularSubtotal();
+        }
+    });
 
     form.addEventListener('submit', async (evento) => {
         evento.preventDefault();

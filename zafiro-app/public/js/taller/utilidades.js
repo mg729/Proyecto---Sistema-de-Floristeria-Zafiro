@@ -67,6 +67,7 @@ const Zafiro = (() => {
         Object.entries(errores ?? {}).forEach(([campo, mensajes]) => {
             const control = form.querySelector(`[name="${campo}"]:not([type="hidden"])`);
             if (!control) {
+                mostrarAlerta(mensajes[0], 'danger');
                 return;
             }
 

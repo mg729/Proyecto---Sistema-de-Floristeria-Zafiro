@@ -2,7 +2,7 @@
 
 @section('title', 'Compras de insumos · Floristería Zafiro')
 @section('titulo', 'Compras de insumos')
-@section('subtitulo', 'Registre la compra en borrador; al recibirla se crean los lotes y sube el inventario.')
+@section('subtitulo', 'Registre la compra; al recibir la mercadería se crean los lotes y sube el inventario.')
 
 @push('styles')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -23,7 +23,7 @@
             </select>
             <select id="filtroEstado" class="form-select w-auto" aria-label="Estado">
                 <option value="">Todos los estados</option>
-                <option value="borrador">Borrador</option>
+                <option value="borrador">Por recibir</option>
                 <option value="recibida">Recibida</option>
                 <option value="anulada">Anulada</option>
             </select>
@@ -88,8 +88,10 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label" for="compraDocumento">N.º de factura del proveedor</label>
-                            <input type="text" id="compraDocumento" name="numero_documento" class="form-control" maxlength="40">
+                            {{-- El número lo pone el proveedor en su factura (formato SAR); aquí solo se copia --}}
+                            <label class="form-label" for="compraDocumento">N.º de factura del proveedor (opcional)</label>
+                            <input type="text" id="compraDocumento" name="numero_documento" class="form-control" maxlength="40" placeholder="000-001-01-00001234">
+                            <div class="form-text">Déjelo vacío si el proveedor no entregó factura.</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="compraFecha">Fecha de compra</label>
@@ -111,7 +113,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-suave" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Guardar en borrador</button>
+                    <button type="submit" class="btn btn-primary">Guardar compra</button>
                 </div>
             </form>
         </div>
@@ -124,7 +126,7 @@
                 <select class="form-select" data-campo="insumo_id" aria-label="Insumo" required>
                     <option value="">Insumo…</option>
                     @foreach ($insumos as $insumo)
-                        <option value="{{ $insumo->id }}">{{ $insumo->nombre }} ({{ $insumo->unidadMedida?->abreviatura }})</option>
+                        <option value="{{ $insumo->id }}" data-costo="{{ $ultimosCostos[$insumo->id] ?? '' }}">{{ $insumo->nombre }} ({{ $insumo->unidadMedida?->abreviatura }})</option>
                     @endforeach
                 </select>
             </div>
