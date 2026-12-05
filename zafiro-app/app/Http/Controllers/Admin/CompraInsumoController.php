@@ -22,6 +22,10 @@ class CompraInsumoController extends Controller
             'tiendas' => Tienda::orderBy('nombre')->get(),
             'proveedores' => Proveedor::where('activo', true)->orderBy('nombre')->get(),
             'insumos' => Insumo::with('unidadMedida')->orderBy('nombre')->get(),
+            // Último costo pagado por insumo, para sugerirlo en el formulario
+            'ultimosCostos' => DB::table('detalle_compras')
+                ->whereIn('id', DB::table('detalle_compras')->selectRaw('MAX(id)')->groupBy('insumo_id'))
+                ->pluck('costo_unitario', 'insumo_id'),
         ]);
     }
 
@@ -70,7 +74,7 @@ class CompraInsumoController extends Controller
             return $compra;
         });
 
-        return response()->json(['mensaje' => 'Compra registrada en borrador.', 'datos' => $compra], 201);
+        return response()->json(['mensaje' => 'Compra registrada. Recíbala cuando llegue la mercadería.', 'datos' => $compra], 201);
     }
 
     // api.php · PATCH /api/admin/compras/{compra}/estado: recibida (crea lotes + kardex) o anulada
@@ -79,7 +83,7 @@ class CompraInsumoController extends Controller
         $datos = $request->validate(['estado' => ['required', 'in:recibida,anulada']], ['in' => 'Estado no válido.']);
 
         if ($compra->estado !== 'borrador') {
-            return response()->json(['mensaje' => 'Solo se puede cambiar una compra en borrador.'], 409);
+            return response()->json(['mensaje' => 'Solo se puede cambiar una compra que está por recibir.'], 409);
         }
 
         if ($datos['estado'] === 'anulada') {
