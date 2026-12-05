@@ -1,21 +1,23 @@
-@extends('taller.layout-temporal')
+@extends('layouts.admin')
 
+@section('title', 'Cupones · Floristería Zafiro')
 @section('titulo', 'Cupones')
+@section('subtitulo', 'Códigos de descuento que el cliente escribe en el carrito')
 
-@section('contenido')
-<div class="zf-titulo">
-    <div>
-        <h1>Cupones</h1>
-        <p>Códigos de descuento que el cliente escribe en el carrito.</p>
-    </div>
-    <button type="button" class="btn btn-primary" id="btnNuevoCupon">
+@push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+@endpush
+
+@section('content')
+<div class="d-flex justify-content-end mb-3">
+    <button type="button" class="btn zf-boton-principal" id="btnNuevoCupon">
         <i class="bi bi-plus-lg"></i> Nuevo cupón
     </button>
 </div>
 
 <div class="card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover align-middle zf-tabla-admin">
             <thead>
                 <tr>
                     <th>Código</th>
@@ -36,9 +38,32 @@
             </tbody>
         </table>
     </div>
-</div>
 
-<div class="modal fade" id="modalCupon" tabindex="-1" aria-labelledby="tituloModalCupon" aria-hidden="true">
+    @if ($cupones->hasPages())
+        <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top"
+             style="border-color: var(--zf-rosa-suave) !important;" aria-label="Páginas de cupones">
+            <small>Mostrando {{ $cupones->firstItem() }}–{{ $cupones->lastItem() }} de {{ $cupones->total() }}</small>
+            <ul class="pagination pagination-lg mb-0"
+                style="--bs-pagination-color: var(--zf-musgo); --bs-pagination-hover-color: var(--zf-rosa-antiguo); --bs-pagination-active-bg: var(--zf-musgo); --bs-pagination-active-border-color: var(--zf-musgo); --bs-pagination-focus-box-shadow: 0 0 0 3px rgba(196, 69, 90, .2);">
+                <li class="page-item {{ $cupones->onFirstPage() ? 'disabled' : '' }}">
+                    <a class="page-link" href="{{ $cupones->previousPageUrl() ?? '#' }}" aria-label="Página anterior">&laquo;</a>
+                </li>
+                @foreach ($cupones->getUrlRange(1, $cupones->lastPage()) as $pagina => $url)
+                    <li class="page-item {{ $pagina === $cupones->currentPage() ? 'active' : '' }}">
+                        <a class="page-link" href="{{ $url }}" @if ($pagina === $cupones->currentPage()) aria-current="page" @endif>{{ $pagina }}</a>
+                    </li>
+                @endforeach
+                <li class="page-item {{ $cupones->hasMorePages() ? '' : 'disabled' }}">
+                    <a class="page-link" href="{{ $cupones->nextPageUrl() ?? '#' }}" aria-label="Página siguiente">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    @endif
+</div>
+@endsection
+
+@section('modales')
+<div class="modal fade zf-modal" id="modalCupon" tabindex="-1" aria-labelledby="tituloModalCupon" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <form class="modal-content" id="formCupon" novalidate>
             <div class="modal-header">
@@ -116,8 +141,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-suave" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary">Guardar</button>
+                <button type="button" class="btn zf-boton-secundario" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn zf-boton-principal">Guardar</button>
             </div>
         </form>
     </div>
