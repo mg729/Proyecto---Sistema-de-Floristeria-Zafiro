@@ -108,6 +108,31 @@ a {
     color: var(--zf-blanco);
 }
 
+.zf-filtros-inicio {
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+}
+
+.zf-filtros-inicio::-webkit-scrollbar {
+    display: none;
+}
+
+.zf-filtros-inicio .btn {
+    flex: 0 0 auto;
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.45rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+    .zf-filtros-inicio {
+        justify-content: center;
+    }
+}
+
 .zf-hero {
     background: var(--zf-degradado-suave);
     min-height: clamp(22rem, 52vh, 32rem);

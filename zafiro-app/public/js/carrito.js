@@ -52,12 +52,14 @@
         }
     };
 
-    const agregar = async (producto) => {
+    const agregar = async (producto, abrirOffcanvas = true) => {
         try {
             aplicar(await zafiroFetch.post(`${base}/items`, producto));
-            if (!pagina && offcanvasEl) bootstrap.Offcanvas.getOrCreateInstance(offcanvasEl).show();
+            if (abrirOffcanvas && !pagina && offcanvasEl) bootstrap.Offcanvas.getOrCreateInstance(offcanvasEl).show();
+            return { ok: true };
         } catch (error) {
             manejarError(error);
+            return { ok: false, estado: error.estado };
         }
     };
 
@@ -296,13 +298,21 @@
     document.addEventListener('shown.bs.collapse', (e) => e.target.dataset.colapso && abiertos.add(e.target.dataset.colapso));
     document.addEventListener('hidden.bs.collapse', (e) => e.target.dataset.colapso && abiertos.delete(e.target.dataset.colapso));
 
-    window.addEventListener('zafiro:agregar-carrito', (evento) => {
-        const { variante, cantidad } = evento.detail;
+    window.addEventListener('zafiro:agregar-carrito', async (evento) => {
+        const { variante, cantidad, irAlCarrito } = evento.detail;
         if (!variante) {
             avisar('Escoge el tamaño del arreglo antes de agregarlo.');
             return;
         }
-        agregar({ variante_arreglo_id: Number(variante), cantidad: Number(cantidad) || 1 });
+        const agregado = await agregar(
+            { variante_arreglo_id: Number(variante), cantidad: Number(cantidad) || 1 },
+            !irAlCarrito,
+        );
+        if (agregado.ok && irAlCarrito) {
+            window.location.href = raiz.dataset.paginaUrl ?? '/carrito';
+        } else if (!agregado.ok && agregado.estado !== 401 && irAlCarrito && !pagina && offcanvasEl) {
+            bootstrap.Offcanvas.getOrCreateInstance(offcanvasEl).show();
+        }
     });
 
     offcanvasEl?.addEventListener('show.bs.offcanvas', () => cargar(false));

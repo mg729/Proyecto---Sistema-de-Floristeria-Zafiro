@@ -12,11 +12,36 @@
                 </ol>
             </nav>
 
+            @if ($promocion)
+                @php
+                    $valorPromocion = (float) $promocion->valor;
+                    $descuentoPromocion = $promocion->tipo_descuento === 'porcentaje'
+                        ? rtrim(rtrim(number_format($valorPromocion, 2, '.', ''), '0'), '.') . '%'
+                        : 'L ' . number_format($valorPromocion, 2, '.', ',');
+                @endphp
+                <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                    <div>
+                        <span class="zf-etiqueta">Promoción activa</span>
+                        <h2 class="h5 mt-2 mb-1">
+                            {{ $promocion->nombre }}
+                            <span class="badge bg-dark ms-1">{{ $descuentoPromocion }}</span>
+                        </h2>
+                        <p class="text-muted mb-1">{{ $promocion->descripcion }}</p>
+                        <span class="small text-muted">Vigente hasta {{ $promocion->fecha_fin->format('d/m/Y') }}</span>
+                    </div>
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('catalogo') }}">Ver todo el catálogo</a>
+                </div>
+            @endif
+
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                 <div>
                     <span class="zf-etiqueta">Colección</span>
-                    <h1 class="display-6 mt-3 mb-1">Arreglos por ocasión</h1>
-                    <p class="text-muted mb-0">Cada arreglo se ofrece en tamaños Estándar, Premium y Deluxe.</p>
+                    <h1 class="display-6 mt-3 mb-1">{{ $promocion ? 'Arreglos con promoción' : 'Arreglos por ocasión' }}</h1>
+                    <p class="text-muted mb-0">
+                        {{ $promocion
+                            ? 'Estos son los arreglos incluidos en la promoción seleccionada.'
+                            : 'Cada arreglo se ofrece en tamaños Estándar, Premium y Deluxe.' }}
+                    </p>
                 </div>
                 <span class="text-muted small">Mostrando {{ $arreglos->count() }} arreglos</span>
             </div>
@@ -72,7 +97,8 @@
                                 $ocasionPrincipal = $arreglo->ocasiones->first();
                                 $slugsOcasion = $arreglo->ocasiones->pluck('slug')->implode(',');
                                 $imagen = $arreglo->imagenes->first();
-                                $precioMinimo = $arreglo->variantes->min('precio');
+                                $varianteMinima = $arreglo->variantes->sortBy('precio')->first();
+                                $precioMinimo = $varianteMinima?->precio;
                             @endphp
                             <div class="col-md-6 col-xl-4" data-ocasion="{{ $slugsOcasion }}">
                                 <x-tarjeta-arreglo
@@ -80,8 +106,9 @@
                                     :ocasion="$ocasionPrincipal?->nombre ?? 'Especial'"
                                     :formato="$arreglo->formato?->nombre"
                                     :precio="number_format((float) $precioMinimo, 2, '.', ',')"
-                                    :variante="$arreglo->slug"
+                                    :variante="$varianteMinima?->id"
                                     :imagen="$imagen ? asset($imagen->ruta) : null"
+                                    :ir-al-carrito="true"
                                 />
                             </div>
                         @empty

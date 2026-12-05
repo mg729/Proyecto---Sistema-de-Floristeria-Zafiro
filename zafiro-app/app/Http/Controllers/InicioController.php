@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Arreglo;
 use App\Models\Empresa;
 use App\Models\Ocasion;
+use App\Models\Promocion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -35,7 +36,12 @@ class InicioController extends Controller
         $categoriasInicio = $this->categoriasPorOcasiones();
         $empresa = Empresa::where('activo', true)->first();
 
-        return view('pages.inicio', compact('arreglos', 'ocasiones', 'categoriasInicio', 'empresa'));
+        $promociones = Promocion::vigentes()
+            ->with(['tienda:id,codigo,nombre', 'ocasion:id,nombre', 'arreglos:id,nombre'])
+            ->orderBy('fecha_fin')
+            ->get();
+
+        return view('pages.inicio', compact('arreglos', 'ocasiones', 'categoriasInicio', 'empresa', 'promociones'));
     }
 
     public function categorias(Request $request): JsonResponse

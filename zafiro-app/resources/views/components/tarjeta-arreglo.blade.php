@@ -7,6 +7,7 @@
     'descripcion' => null,
     'ruta' => null,
     'imagen' => null,
+    'irAlCarrito' => false,
 ])
 
 <article {{ $attributes->merge(['class' => 'card zf-tarjeta p-3']) }}>
@@ -46,6 +47,7 @@
                 <x-boton-carrito
                     :arreglo="$nombre"
                     :variante="$variante"
+                    :ir-al-carrito="$irAlCarrito"
                     etiqueta="Agregar"
                 />
             </div>
