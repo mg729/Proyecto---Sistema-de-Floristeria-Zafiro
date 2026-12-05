@@ -30,40 +30,40 @@
                         $activo = fn (string $patron) => request()->routeIs($patron) ? 'active' : '';
                     @endphp
                     <div class="nav flex-column gap-1">
-                        <a class="nav-link {{ $activo('panel.dashboard') }}" href="{{ route('panel.dashboard') }}">Dashboard</a>
+                        <a class="nav-link {{ $activo('panel.dashboard') }}" href="{{ route('panel.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
 
                         @if ($rolNav === 'admin')
                             <p class="small text-white-50 text-uppercase mt-3 mb-1">Entregas y pagos</p>
-                            <a class="nav-link {{ $activo('admin.zonas.*') }}" href="{{ route('admin.zonas.index') }}">Zonas y tarifas</a>
-                            <a class="nav-link {{ $activo('admin.turnos.*') }}" href="{{ route('admin.turnos.index') }}">Turnos y cupos</a>
-                            <a class="nav-link {{ $activo('admin.excepciones.*') }}" href="{{ route('admin.excepciones.index') }}">Excepciones</a>
-                            <a class="nav-link {{ $activo('admin.metodos-pago.*') }}" href="{{ route('admin.metodos-pago.index') }}">Métodos de pago</a>
+                            <a class="nav-link {{ $activo('admin.zonas.*') }}" href="{{ route('admin.zonas.index') }}"><i class="bi bi-geo-alt"></i><span>Zonas y tarifas</span></a>
+                            <a class="nav-link {{ $activo('admin.turnos.*') }}" href="{{ route('admin.turnos.index') }}"><i class="bi bi-clock"></i><span>Turnos y cupos</span></a>
+                            <a class="nav-link {{ $activo('admin.excepciones.*') }}" href="{{ route('admin.excepciones.index') }}"><i class="bi bi-calendar-x"></i><span>Excepciones</span></a>
+                            <a class="nav-link {{ $activo('admin.metodos-pago.*') }}" href="{{ route('admin.metodos-pago.index') }}"><i class="bi bi-credit-card"></i><span>Métodos de pago</span></a>
 
                             <p class="small text-white-50 text-uppercase mt-3 mb-1">Promociones</p>
-                            <a class="nav-link {{ $activo('admin.cupones.*') }}" href="{{ route('admin.cupones.index') }}">Cupones</a>
-                            <a class="nav-link {{ $activo('admin.promociones.*') }}" href="{{ route('admin.promociones.index') }}">Promociones</a>
-                            <a class="nav-link {{ $activo('admin.plantillas.*') }}" href="{{ route('admin.plantillas.index') }}">Plantillas de tarjeta</a>
+                            <a class="nav-link {{ $activo('admin.cupones.*') }}" href="{{ route('admin.cupones.index') }}"><i class="bi bi-ticket-perforated"></i><span>Cupones</span></a>
+                            <a class="nav-link {{ $activo('admin.promociones.*') }}" href="{{ route('admin.promociones.index') }}"><i class="bi bi-percent"></i><span>Promociones</span></a>
+                            <a class="nav-link {{ $activo('admin.plantillas.*') }}" href="{{ route('admin.plantillas.index') }}"><i class="bi bi-postcard"></i><span>Plantillas de tarjeta</span></a>
 
                             <p class="small text-white-50 text-uppercase mt-3 mb-1">Inventario</p>
-                            <a class="nav-link {{ $activo('admin.insumos.*') }}" href="{{ route('admin.insumos.index') }}">Insumos</a>
-                            <a class="nav-link {{ $activo('admin.inventario.*') }}" href="{{ route('admin.inventario.index') }}">Inventario por tienda</a>
-                            <a class="nav-link {{ $activo('admin.unidades.*') }}" href="{{ route('admin.unidades.index') }}">Unidades</a>
-                            <a class="nav-link {{ $activo('admin.categorias-insumo.*') }}" href="{{ route('admin.categorias-insumo.index') }}">Categorías</a>
+                            <a class="nav-link {{ $activo('admin.insumos.*') }}" href="{{ route('admin.insumos.index') }}"><i class="bi bi-box-seam"></i><span>Insumos</span></a>
+                            <a class="nav-link {{ $activo('admin.inventario.*') }}" href="{{ route('admin.inventario.index') }}"><i class="bi bi-shop"></i><span>Inventario por tienda</span></a>
+                            <a class="nav-link {{ $activo('admin.unidades.*') }}" href="{{ route('admin.unidades.index') }}"><i class="bi bi-rulers"></i><span>Unidades</span></a>
+                            <a class="nav-link {{ $activo('admin.categorias-insumo.*') }}" href="{{ route('admin.categorias-insumo.index') }}"><i class="bi bi-tags"></i><span>Categorías</span></a>
 
                             <p class="small text-white-50 text-uppercase mt-3 mb-1">Administración</p>
-                            <a class="nav-link {{ $activo('admin.empleados') }}" href="{{ route('admin.empleados') }}">Empleados</a>
-                            <a class="nav-link {{ $activo('facturas.*') }}" href="{{ route('facturas.index') }}">Facturas</a>
-                            <a class="nav-link {{ $activo('admin.configuracion-fiscal') }}" href="{{ route('admin.configuracion-fiscal') }}">Configuración fiscal</a>
+                            <a class="nav-link {{ $activo('admin.empleados') }}" href="{{ route('admin.empleados') }}"><i class="bi bi-people"></i><span>Empleados</span></a>
+                            <a class="nav-link {{ $activo('facturas.*') }}" href="{{ route('facturas.index') }}"><i class="bi bi-receipt"></i><span>Facturas</span></a>
+                            <a class="nav-link {{ $activo('admin.configuracion-fiscal') }}" href="{{ route('admin.configuracion-fiscal') }}"><i class="bi bi-gear"></i><span>Configuración fiscal</span></a>
                         @endif
 
                         @if (in_array($rolNav, ['admin', 'florista'], true))
-                            <a class="nav-link {{ $activo('taller.*') }}" href="{{ route('taller.tablero') }}">Tablero del taller</a>
+                            <a class="nav-link {{ $activo('taller.*') }}" href="{{ route('taller.tablero') }}"><i class="bi bi-kanban"></i><span>Tablero del taller</span></a>
                         @endif
                         @if (in_array($rolNav, ['admin', 'repartidor'], true))
-                            <a class="nav-link {{ $activo('repartidor.*') }}" href="{{ route('repartidor.panel') }}">Entregas</a>
+                            <a class="nav-link {{ $activo('repartidor.*') }}" href="{{ route('repartidor.panel') }}"><i class="bi bi-truck"></i><span>Entregas</span></a>
                         @endif
 
-                        <a class="nav-link mt-3" href="{{ route('inicio') }}">Ver tienda</a>
+                        <a class="nav-link mt-3" href="{{ route('inicio') }}"><i class="bi bi-shop-window"></i><span>Ver tienda</span></a>
                     </div>
                 </aside>
 
