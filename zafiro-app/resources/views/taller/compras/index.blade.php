@@ -11,7 +11,6 @@
 
 @section('content')
 <div class="tl-pagina">
-    @include('taller._menu')
 
     <div class="tl-acciones">
         <div class="d-flex flex-wrap gap-2">

@@ -11,7 +11,6 @@
 
 @section('content')
 <div class="tl-pagina">
-    @include('taller._menu')
 
     {{-- Filtros: cambian el tablero sin recargar --}}
     <div class="tl-acciones">

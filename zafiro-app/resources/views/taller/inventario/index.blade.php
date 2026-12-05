@@ -11,7 +11,6 @@
 
 @section('content')
 <div class="tl-pagina">
-    @include('taller._menu')
 
     {{-- Buscador y semáforo filtran la tabla sin volver a consultar la base --}}
     <div class="tl-acciones">
