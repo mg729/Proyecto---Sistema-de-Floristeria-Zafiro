@@ -11,17 +11,21 @@ use Illuminate\Http\Request;
 
 class InventarioController extends Controller
 {
-    // Sin JSON: la vista con la lista de tiendas. Con JSON: la existencia y los lotes por vencer de una tienda.
-    public function index(Request $request)
+    // web.php: la pantalla con la lista de tiendas
+    public function pantalla(Request $request)
     {
         $tiendaId = $this->tiendaId($request);
 
-        if (! $request->wantsJson()) {
-            return view('taller.inventario.index', [
+        return view('taller.inventario.index', [
                 'tiendas' => Tienda::orderBy('nombre')->get(),
                 'tiendaId' => $tiendaId,
-            ]);
-        }
+        ]);
+    }
+
+    // api.php: la existencia y los lotes por vencer de una tienda, en JSON
+    public function index(Request $request)
+    {
+        $tiendaId = $this->tiendaId($request);
 
         $existencias = InventarioTienda::with(['insumo.unidadMedida', 'insumo.categoria'])
             ->where('tienda_id', $tiendaId)

@@ -32,47 +32,34 @@ use App\Http\Controllers\Admin\CategoriaInsumoController;
 use App\Http\Controllers\Admin\InsumoController;
 use App\Http\Controllers\Admin\InventarioController;
 use App\Http\Controllers\Admin\UnidadMedidaController;
+use App\Http\Controllers\Taller\RepartidorController;
+use App\Http\Controllers\Taller\TableroController;
 
 
 /**
  * ****** Integrante 5 ******
  *
- * Nota: No existe aùn InventarioController
- *
+ * Pantallas del taller e inventario (solo vistas; los datos van en api.php).
  */
-// I5 - Inventario (administracion)
+// I5 - Inventario (administración)
 Route::prefix('admin')->name('admin.')
     ->middleware(['auth', 'rol:admin'])
     ->group(function () {
-        Route::resource('unidades', UnidadMedidaController::class)
-            ->parameters(['unidades' => 'unidad'])
-            ->except(['create', 'show', 'edit']);
-
-        Route::resource('categorias-insumo', CategoriaInsumoController::class)
-            ->parameters(['categorias-insumo' => 'categoria'])
-            ->except(['create', 'show', 'edit']);
-
-        Route::resource('insumos', InsumoController::class)
-            ->parameters(['insumos' => 'insumo'])
-            ->except(['create', 'show', 'edit']);
-
-        Route::get('/inventario', [InventarioController::class, 'index'])->name('inventario.index');
-        Route::patch('/inventario/{inventario}', [InventarioController::class, 'update'])->name('inventario.update');
+        Route::get('/unidades', [UnidadMedidaController::class, 'pantalla'])->name('unidades.index');
+        Route::get('/categorias-insumo', [CategoriaInsumoController::class, 'pantalla'])->name('categorias-insumo.index');
+        Route::get('/insumos', [InsumoController::class, 'pantalla'])->name('insumos.index');
+        Route::get('/inventario', [InventarioController::class, 'pantalla'])->name('inventario.index');
     });
 
-// I5 - Taller
-Route::prefix('taller')->name('taller.')
+// I5 - Pantalla 5.2: tablero del taller
+Route::get('/taller/tablero', [TableroController::class, 'pantalla'])
     ->middleware(['auth', 'rol:admin,florista'])
-    ->group(function () {
-        Route::view('/tablero', 'taller.tablero.index')->name('tablero');
-    });
+    ->name('taller.tablero');
 
-// I5 - Repartidor
-Route::prefix('repartidor')->name('repartidor.')
+// I5 - Panel del repartidor
+Route::get('/repartidor', [RepartidorController::class, 'pantalla'])
     ->middleware(['auth', 'rol:admin,repartidor'])
-    ->group(function () {
-        Route::view('/', 'taller.repartidor.index')->name('panel');
-    });
+    ->name('repartidor.panel');
 /** ==== Fin Integrante 5 ==== */
 
 

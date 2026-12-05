@@ -30,17 +30,19 @@ class InsumoController extends Controller
 
     private const CAMPOS_FLOR = ['nombre_cientifico', 'origen', 'vida_florero_dias', 'temporada', 'cuidados'];
 
-    // Sin JSON: la vista con los <select> llenos desde la base. Con JSON: la lista filtrada y paginada.
-    public function index(Request $request)
+    // web.php: la pantalla, con los <select> llenos desde la base
+    public function pantalla()
     {
-        if (! $request->wantsJson()) {
-            return view('taller.insumos.index', [
+        return view('taller.insumos.index', [
                 'categorias' => CategoriaInsumo::orderBy('orden')->get(),
                 'unidades' => UnidadMedida::orderBy('nombre')->get(),
                 'formatos' => FormatoArreglo::orderBy('nombre')->get(),
-            ]);
-        }
+        ]);
+    }
 
+    // api.php: la lista filtrada y paginada en JSON que pinta insumos.js
+    public function index(Request $request)
+    {
         $consulta = Insumo::with(['categoria', 'unidadMedida', 'detalleBase', 'detalleFlor'])->orderBy('nombre');
 
         // Eloquent manda el texto como parámetro, así que no hay riesgo de inyección SQL

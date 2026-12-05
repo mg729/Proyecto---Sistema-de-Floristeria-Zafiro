@@ -1,32 +1,38 @@
-@extends('taller.layout-temporal')
+@extends('layouts.admin')
 
-@section('titulo', 'Inventario')
+@section('title', 'Inventario · Floristería Zafiro')
+@section('titulo', 'Inventario por sucursal')
+@section('subtitulo', 'Existencia actual de cada insumo contra su mínimo. La existencia la mueven las compras, los armados y las mermas.')
 
-@section('contenido')
-<div class="zf-titulo">
-    <div>
-        <h1>Inventario por sucursal</h1>
-        <p>Existencia actual de cada insumo contra su mínimo. La existencia la mueven las compras, los armados y las mermas.</p>
+@push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('css/taller.css') }}" rel="stylesheet">
+@endpush
+
+@section('content')
+<div class="tl-pagina">
+    @include('taller._menu')
+
+    <div class="tl-acciones justify-content-end">
+        <select id="filtroTienda" class="form-select w-auto" aria-label="Sucursal">
+            @foreach ($tiendas as $tienda)
+                <option value="{{ $tienda->id }}" @selected($tienda->id === $tiendaId)>{{ $tienda->nombre }} ({{ $tienda->codigo }})</option>
+            @endforeach
+        </select>
     </div>
-    <select id="filtroTienda" class="form-select w-auto" aria-label="Sucursal">
-        @foreach ($tiendas as $tienda)
-            <option value="{{ $tienda->id }}" @selected($tienda->id === $tiendaId)>{{ $tienda->nombre }} ({{ $tienda->codigo }})</option>
-        @endforeach
-    </select>
-</div>
 
 <div class="row g-3 mb-3">
     <div class="col-6 col-lg-3">
-        <div class="zf-kpi"><small>Insumos en inventario</small><b id="kpiTotal">—</b></div>
+        <div class="tl-kpi zf-kpi"><small>Insumos en inventario</small><b class="zf-kpi-valor" id="kpiTotal">—</b></div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="zf-kpi"><small>Bajo el mínimo</small><b id="kpiBajo">—</b></div>
+        <div class="tl-kpi zf-kpi"><small>Bajo el mínimo</small><b class="zf-kpi-valor" id="kpiBajo">—</b></div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="zf-kpi"><small>Cerca del mínimo</small><b id="kpiCerca">—</b></div>
+        <div class="tl-kpi zf-kpi"><small>Cerca del mínimo</small><b class="zf-kpi-valor" id="kpiCerca">—</b></div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="zf-kpi"><small>Lotes por vencer (3 días)</small><b id="kpiVencer">—</b></div>
+        <div class="tl-kpi zf-kpi"><small>Lotes por vencer (3 días)</small><b class="zf-kpi-valor" id="kpiVencer">—</b></div>
     </div>
 </div>
 
@@ -36,9 +42,9 @@
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h2>Existencia actual</h2>
                 <span class="small d-flex flex-wrap gap-1">
-                    <span class="zf-chip zf-chip-rojo">Bajo el mínimo</span>
-                    <span class="zf-chip zf-chip-amarillo">Cerca del mínimo</span>
-                    <span class="zf-chip zf-chip-verde">Suficiente</span>
+                    <span class="tl-chip tl-chip-rojo">Bajo el mínimo</span>
+                    <span class="tl-chip tl-chip-amarillo">Cerca del mínimo</span>
+                    <span class="tl-chip tl-chip-verde">Suficiente</span>
                 </span>
             </div>
             <div class="table-responsive">
@@ -53,7 +59,7 @@
                             <th class="text-end">Editar</th>
                         </tr>
                     </thead>
-                    <tbody id="tablaInventario" data-url="{{ route('admin.inventario.index') }}">
+                    <tbody id="tablaInventario" data-url="{{ route('api.admin.inventario.index') }}">
                         <tr><td colspan="6" class="text-center py-4">Cargando…</td></tr>
                     </tbody>
                 </table>
@@ -99,8 +105,10 @@
         </form>
     </div>
 </div>
+</div>
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/taller/utilidades.js') }}"></script>
     <script src="{{ asset('js/taller/inventario.js') }}"></script>
 @endpush

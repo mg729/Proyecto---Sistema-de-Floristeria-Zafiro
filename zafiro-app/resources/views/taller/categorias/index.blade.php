@@ -1,17 +1,23 @@
-@extends('taller.layout-temporal')
+@extends('layouts.admin')
 
+@section('title', 'Categorías de insumo · Floristería Zafiro')
 @section('titulo', 'Categorías de insumo')
+@section('subtitulo', 'El paso del Creador dice en qué paso del asistente aparece cada categoría.')
 
-@section('contenido')
-<div class="zf-titulo">
-    <div>
-        <h1>Categorías de insumo</h1>
-        <p>El paso del Creador dice en qué paso del asistente aparece cada categoría.</p>
+@push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('css/taller.css') }}" rel="stylesheet">
+@endpush
+
+@section('content')
+<div class="tl-pagina">
+    @include('taller._menu')
+
+    <div class="tl-acciones justify-content-end">
+        <button class="btn btn-primary" id="btnNuevaCategoria">
+            <i class="bi bi-plus-lg"></i> Nueva categoría
+        </button>
     </div>
-    <button class="btn btn-primary" id="btnNuevaCategoria">
-        <i class="bi bi-plus-lg"></i> Nueva categoría
-    </button>
-</div>
 
 <div class="card">
     <div class="table-responsive">
@@ -26,7 +32,7 @@
                     <th class="text-end">Acciones</th>
                 </tr>
             </thead>
-            <tbody id="tablaCategorias" data-url="{{ route('admin.categorias-insumo.index') }}">
+            <tbody id="tablaCategorias" data-url="{{ route('api.admin.categorias-insumo.index') }}">
                 <tr><td colspan="6" class="text-center py-4">Cargando…</td></tr>
             </tbody>
         </table>
@@ -71,8 +77,10 @@
         </form>
     </div>
 </div>
+</div>
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/taller/utilidades.js') }}"></script>
     <script src="{{ asset('js/taller/categorias.js') }}"></script>
 @endpush
