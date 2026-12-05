@@ -11,7 +11,6 @@
 
 @section('content')
 <div class="tl-pagina">
-    @include('taller._menu')
 
     <div class="tl-acciones justify-content-end">
         <button class="btn btn-primary" id="btnNuevoInsumo">
