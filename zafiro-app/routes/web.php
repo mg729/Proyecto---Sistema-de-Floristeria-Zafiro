@@ -1,11 +1,19 @@
 <?php
 
+use App\Http\Controllers\Admin\ExcepcionAgendaController;
+use App\Http\Controllers\Admin\MetodoPagoController;
+use App\Http\Controllers\Admin\TurnoEntregaController;
+use App\Http\Controllers\Admin\ZonaController;
+use App\Http\Controllers\Cliente\CompraController;
 use Illuminate\Support\Facades\Route;
 
 // Integrante 1
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\ConfiguracionFiscalController;
 use App\Http\Controllers\Admin\EmpleadoController;
+use App\Http\Controllers\Cuenta\HistorialPedidoController;
 use App\Http\Controllers\Cuenta\PerfilController;
+use App\Http\Controllers\FacturaController;
 
 // Integrante 2
 use App\Http\Controllers\CatalogoController;
@@ -88,10 +96,22 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // I1 - Pantalla 1.3: empleados (solo administrador)
-Route::get('/admin/empleados', [EmpleadoController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.empleados.index');
+Route::get('/admin/empleados', [EmpleadoController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('admin.empleados');
 
 // I1 - Pantalla 1.2: perfil del cliente
-Route::get('/cuenta/perfil', [PerfilController::class, 'index'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
+Route::get('/cuenta/perfil', [PerfilController::class, 'show'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
+
+// I1 - Pantalla 1.2: mis pedidos con su seguimiento (solo clientes)
+Route::get('/cuenta/pedidos', [HistorialPedidoController::class, 'vista'])->middleware(['auth', 'cliente'])->name('cuenta.pedidos');
+
+// I1 - Pantallas 6.1 y 6.2: ver, imprimir y tirilla de la factura
+Route::get('/facturas/{factura}', [FacturaController::class, 'show'])->middleware('auth')->whereNumber('factura')->name('facturas.mostrar');
+
+// I1 - Pantalla 6.3: historial de facturas (solo administrador)
+Route::get('/admin/facturas', [FacturaController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('facturas.index');
+
+// I1 - Configuración fiscal: empresa, puntos de emisión y CAI (solo administrador)
+Route::get('/admin/configuracion-fiscal', [ConfiguracionFiscalController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.configuracion-fiscal');
 /** ==== Fin Integrante 1 ==== */
 
 
@@ -137,4 +157,23 @@ Route::view('/creador', 'creador.index')->name('creador');
  *
  * Carrito, agenda, pedidos y pago
  */
+
+// I4 - Administración de la agenda de entregas (solo administrador)
+Route::prefix('admin')
+    ->name('admin.')
+    ->middleware(['auth', 'rol:admin'])
+    ->group(function () {
+        Route::get('/zonas', [ZonaController::class, 'pantalla'])->name('zonas.index');
+        Route::get('/turnos', [TurnoEntregaController::class, 'pantalla'])->name('turnos.index');
+        Route::get('/excepciones', [ExcepcionAgendaController::class, 'pantalla'])->name('excepciones.index');
+        Route::get('/metodos-pago', [MetodoPagoController::class, 'pantalla'])->name('metodos-pago.index');
+    });
+
+// I4 - Compra del cliente: carrito (4.1), checkout (4.2 y 4.3) y confirmación
+Route::middleware(['auth', 'cliente'])->group(function () {
+    Route::get('/carrito', [CompraController::class, 'carrito'])->name('carrito');
+    Route::get('/checkout', [CompraController::class, 'checkout'])->name('checkout');
+    Route::get('/pedido/{pedido}/confirmacion', [CompraController::class, 'confirmacion'])
+        ->whereNumber('pedido')->name('pedido.confirmacion');
+});
 /** ==== Fin Integrante 4 ==== */

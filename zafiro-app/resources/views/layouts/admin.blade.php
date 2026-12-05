@@ -25,19 +25,45 @@
                 <aside class="col-lg-2 col-xl-2 zf-barra-lateral p-3">
                     <a class="navbar-brand text-white d-block mb-4" href="{{ route('inicio') }}">Zafiro <span class="fst-italic">Floristería</span></a>
                     <p class="small text-white-50 text-uppercase mb-2">{{ $esFlorista ? 'Panel del taller' : ($esRepartidor ? 'Panel de entregas' : 'Panel administrativo') }}</p>
+                    @php
+                        $rolNav = auth()->user()?->rolSlug();
+                        $activo = fn (string $patron) => request()->routeIs($patron) ? 'active' : '';
+                    @endphp
                     <div class="nav flex-column gap-1">
-                        <a class="nav-link active" href="{{ route('panel.dashboard') }}">Dashboard</a>
-                        <a class="nav-link" href="{{ route('catalogo') }}">Arreglos</a>
-                        @if (Route::has('insumos.index'))
-                            <a class="nav-link" href="{{ route('insumos.index') }}">Insumos</a>
+                        <a class="nav-link {{ $activo('panel.dashboard') }}" href="{{ route('panel.dashboard') }}">Dashboard</a>
+
+                        @if ($rolNav === 'admin')
+                            <p class="small text-white-50 text-uppercase mt-3 mb-1">Entregas y pagos</p>
+                            <a class="nav-link {{ $activo('admin.zonas.*') }}" href="{{ route('admin.zonas.index') }}">Zonas y tarifas</a>
+                            <a class="nav-link {{ $activo('admin.turnos.*') }}" href="{{ route('admin.turnos.index') }}">Turnos y cupos</a>
+                            <a class="nav-link {{ $activo('admin.excepciones.*') }}" href="{{ route('admin.excepciones.index') }}">Excepciones</a>
+                            <a class="nav-link {{ $activo('admin.metodos-pago.*') }}" href="{{ route('admin.metodos-pago.index') }}">Métodos de pago</a>
+
+                            <p class="small text-white-50 text-uppercase mt-3 mb-1">Promociones</p>
+                            <a class="nav-link {{ $activo('admin.cupones.*') }}" href="{{ route('admin.cupones.index') }}">Cupones</a>
+                            <a class="nav-link {{ $activo('admin.promociones.*') }}" href="{{ route('admin.promociones.index') }}">Promociones</a>
+                            <a class="nav-link {{ $activo('admin.plantillas.*') }}" href="{{ route('admin.plantillas.index') }}">Plantillas de tarjeta</a>
+
+                            <p class="small text-white-50 text-uppercase mt-3 mb-1">Inventario</p>
+                            <a class="nav-link {{ $activo('admin.insumos.*') }}" href="{{ route('admin.insumos.index') }}">Insumos</a>
+                            <a class="nav-link {{ $activo('admin.inventario.*') }}" href="{{ route('admin.inventario.index') }}">Inventario por tienda</a>
+                            <a class="nav-link {{ $activo('admin.unidades.*') }}" href="{{ route('admin.unidades.index') }}">Unidades</a>
+                            <a class="nav-link {{ $activo('admin.categorias-insumo.*') }}" href="{{ route('admin.categorias-insumo.index') }}">Categorías</a>
+
+                            <p class="small text-white-50 text-uppercase mt-3 mb-1">Administración</p>
+                            <a class="nav-link {{ $activo('admin.empleados') }}" href="{{ route('admin.empleados') }}">Empleados</a>
+                            <a class="nav-link {{ $activo('facturas.*') }}" href="{{ route('facturas.index') }}">Facturas</a>
+                            <a class="nav-link {{ $activo('admin.configuracion-fiscal') }}" href="{{ route('admin.configuracion-fiscal') }}">Configuración fiscal</a>
                         @endif
-                        @if (Route::has('pedidos.index'))
-                            <a class="nav-link" href="{{ route('pedidos.index') }}">Pedidos</a>
+
+                        @if (in_array($rolNav, ['admin', 'florista'], true))
+                            <a class="nav-link {{ $activo('taller.*') }}" href="{{ route('taller.tablero') }}">Tablero del taller</a>
                         @endif
-                        @if (Route::has('facturas.index'))
-                            <a class="nav-link" href="{{ route('facturas.index') }}">Facturas</a>
+                        @if (in_array($rolNav, ['admin', 'repartidor'], true))
+                            <a class="nav-link {{ $activo('repartidor.*') }}" href="{{ route('repartidor.panel') }}">Entregas</a>
                         @endif
-                        <a class="nav-link" href="{{ route('inicio') }}">Ver tienda</a>
+
+                        <a class="nav-link mt-3" href="{{ route('inicio') }}">Ver tienda</a>
                     </div>
                 </aside>
 

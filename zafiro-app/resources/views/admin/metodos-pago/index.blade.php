@@ -1,37 +1,26 @@
-@extends('layouts.app')
+@extends('layouts.admin')
+
+@section('title', 'Métodos de pago · Floristería Zafiro')
+@section('titulo', 'Métodos de pago')
+@section('subtitulo', 'Enciende o apaga lo que el cliente puede escoger en el checkout')
 
 @section('content')
-    <div class="container py-4">
-        <h2 class="mb-3">Métodos de Pago</h2>
-        <div id="alertaAgenda"></div>
+    <div id="alertaAgenda"></div>
 
-        <div class="table-responsive">
-            <table class="table table-bordered align-middle">
-                <thead>
-                <tr>
-                    <th>Nombre</th>
-                    <th>Slug</th>
-                    <th>Requiere Comprobante</th>
-                    <th>Activo</th>
-                </tr>
-                </thead>
-                <tbody>
-                @foreach($metodos as $metodo)
-                    <tr>
-                        <td>{{ $metodo->nombre }}</td>
-                        <td>{{ $metodo->slug }}</td>
-                        <td>{{ $metodo->requiere_comprobante ? 'Sí' : 'No' }}</td>
-                        <td>
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" {{ $metodo->activo ? 'checked' : '' }}
-                                onchange="cambiarEstadoMetodo({{ $metodo->id }}, this.checked)">
-                            </div>
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
-        </div>
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle zf-tabla-admin" id="tablaMetodos" data-url="{{ route('api.admin.metodos-pago.index') }}">
+            <thead>
+            <tr>
+                <th>Método</th>
+                <th>Identificador</th>
+                <th>Pide comprobante</th>
+                <th>Disponible</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr><td colspan="4" class="text-center text-muted">Cargando…</td></tr>
+            </tbody>
+        </table>
     </div>
 @endsection
 
