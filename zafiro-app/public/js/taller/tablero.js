@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Receta del arreglo en un modal
     tablero.addEventListener('click', async (evento) => {
-        const boton = evento.target.closest('[data-receta]');
+        const boton = evento.target.closest('button[data-receta]');   // solo los botones: el tablero también tiene data-receta
         if (!boton) {
             return;
         }
