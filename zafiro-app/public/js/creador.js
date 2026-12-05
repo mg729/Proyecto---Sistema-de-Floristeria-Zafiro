@@ -79,7 +79,7 @@ const CHONGOS = [
     { clave: 'ninguno', nombre: 'Sin chongo' },
 ];
 const YUTE_HEX = '#C8A97E';
-const catalogo = { bases: [], flores: [], follajes: [], complementos: [], plantillas: [], sugeridos: [] };
+const catalogo = { bases: [], flores: [], follajes: [], complementos: [], plantillas: [], sugeridos: [], tiendas: [] };
 const INS = {};                                         // id → insumo
 const estado = {
     base: null,
@@ -792,6 +792,17 @@ function enfocarTarjeta() {
     $('#crSeccionTarjeta').scrollIntoView({ behavior: REDUCIDO ? 'auto' : 'smooth', block: 'center' });
     $('#crMensaje').focus({ preventScroll: true });
 }
+function descripcionListon() {
+    const l = estado.liston;
+    if (l.estilo === 'ninguno') return 'Sin listón';
+    const estilo = (LISTON_ESTILOS.find((e) => e.clave === l.estilo)?.nombre ?? '').toLowerCase();
+    const color = l.estilo === 'yute' ? ''
+        : l.color === 'auto' ? ' a juego con las flores'
+        : ` ${(LISTON_COLORES.find((x) => x.hex === l.color)?.nombre ?? '').toLowerCase()}`;
+    const chongo = l.chongo === 'ninguno' ? ' sin chongo' : ` con chongo ${CHONGOS.find((x) => x.clave === l.chongo)?.nombre.toLowerCase()}`;
+    return `Listón ${estilo}${color}${chongo}`;
+}
+
 function lineas() {
     const ls = [], c = cuenta(), base = INS[estado.base];
     if (base) ls.push({ texto: `Base · ${base.nombre}`, monto: base.precio });
@@ -802,13 +813,7 @@ function lineas() {
         const k = estado.comps[i.id];
         if (k) ls.push({ texto: k > 1 ? `${i.nombre} × ${k}` : i.nombre, monto: i.precio * k });
     }
-    const l = estado.liston;
-    if (l.estilo !== 'ninguno') {
-        const estilo = LISTON_ESTILOS.find((e) => e.clave === l.estilo)?.nombre ?? '';
-        const color = l.estilo === 'yute' ? '' : ` ${(LISTON_COLORES.find((x) => x.hex === l.color)?.nombre ?? '').toLowerCase()}`;
-        const chongo = l.chongo === 'ninguno' ? '' : ` con chongo ${CHONGOS.find((x) => x.clave === l.chongo)?.nombre.toLowerCase()}`;
-        ls.push({ texto: `Listón ${estilo.toLowerCase()}${color}${chongo}`, monto: 0, incluido: 'Incluido' });
-    }
+    if (estado.liston.estilo !== 'ninguno') ls.push({ texto: descripcionListon(), monto: 0, incluido: 'Incluido' });
     if (estado.tarjeta.activa && plantillaActual()) ls.push({ texto: `Tarjeta «${plantillaActual().nombre}»`, monto: 0, incluido: 'Incluida' });
     return ls;
 }
@@ -899,7 +904,7 @@ const nombreFoto = () => {
     return `arreglo-zafiro-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.png`;
 };
 
-$('#crResumen').addEventListener('click', async () => {
+async function abrirResumen({ carrito = false } = {}) {
     const ls = lineas();
     const fecha = new Date().toLocaleDateString('es-HN', { weekday: 'long', day: 'numeric', month: 'long' });
     $('#crModalMeta').textContent = `${estado.stems.length} ${estado.stems.length === 1 ? 'tallo' : 'tallos'} · ${fecha}`;
@@ -915,12 +920,14 @@ $('#crResumen').addEventListener('click', async () => {
             + `${t.firma.trim() ? `<span>— ${escaparHtml(t.firma.trim())}</span>` : ''}`;
     }
 
+    prepararGuardado(carrito);
     const foto = $('#crModalFoto'), descargar = $('#crDescargar');
     foto.hidden = false;
     foto.classList.add('cr-cargando-foto');
     descargar.classList.add('disabled');
     descargar.setAttribute('aria-disabled', 'true');
     bootstrap.Modal.getOrCreateInstance($('#crModal')).show();
+    tiendaDelCarrito();
 
     const blob = await (window.Floral3D?.snapshot?.() ?? Promise.resolve(null)).catch(() => null);
     foto.classList.remove('cr-cargando-foto');
@@ -934,7 +941,222 @@ $('#crResumen').addEventListener('click', async () => {
         descargar.classList.remove('disabled');
         descargar.removeAttribute('aria-disabled');
     }
-});
+}
+
+$('#crResumen').addEventListener('click', () => abrirResumen());
+$('#crAlCarrito').addEventListener('click', () => abrirResumen({ carrito: true }));
+
+/* ---------- Guardar el diseño (disenos_personalizados) y añadirlo al carrito ---------- */
+const panel = $('.cr-panel');
+const SESION = {
+    cliente: panel.dataset.cliente === '1',
+    sesion: panel.dataset.sesion === '1',
+    login: panel.dataset.login,
+    carrito: panel.dataset.carritoPagina,
+};
+const BORRADOR = 'zafiro:creador:borrador';
+let guardado = null, ocupado = false, tiendaConsultada = false, tiendaCarrito = null, nombreRecuperado = '';
+
+function datosDiseno() {
+    const t = estado.tarjeta, l = listonActual(), activa = !!(t.activa && t.plantilla);
+    return {
+        nombre: $('#crNombreDiseno').value.trim(),
+        tienda_id: Number($('#crTienda').value) || null,
+        base_id: estado.base,
+        tallos: estado.stems.map((s) => s.id),
+        complementos: Object.fromEntries(Object.entries(estado.comps).filter(([, n]) => n > 0)),
+        liston: { estilo: estado.liston.estilo, color: estado.liston.color, chongo: estado.liston.chongo, hex: l.hex, descripcion: descripcionListon() },
+        tarjeta: {
+            activa,
+            plantilla_id: activa ? t.plantilla : null,
+            para: activa ? t.para.trim() : '',
+            mensaje: activa ? t.mensaje.trim() : '',
+            firma: activa ? t.firma.trim() : '',
+        },
+        camara: window.Floral3D?.camara?.() ?? null,
+    };
+}
+const claveDiseno = (d) => JSON.stringify([d.nombre, d.tienda_id, d.base_id, d.tallos, d.complementos, d.liston, d.tarjeta]);
+
+function mostrarEstado(tipo, html) {
+    const caja = $('#crGuardarEstado');
+    caja.hidden = !html;
+    caja.className = `cr-guardar-estado${tipo === 'ok' ? ' cr-ok' : tipo === 'error' ? ' cr-error' : ''}`;
+    const icono = tipo === 'ok' ? 'bi-check-circle-fill' : tipo === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-hourglass-split';
+    caja.innerHTML = html ? `<i class="bi ${icono}" aria-hidden="true"></i><span>${html}</span>` : '';
+    if (html) caja.scrollIntoView({ behavior: REDUCIDO ? 'auto' : 'smooth', block: 'nearest' });
+}
+
+function actualizarBotonCarrito() {
+    const boton = $('#crConfirmarCarrito');
+    const mismo = guardado?.enCarrito && guardado.clave === claveDiseno(datosDiseno());
+    boton.querySelector('span:last-child').textContent = mismo ? 'Añadir otra unidad' : 'Añadir al carrito';
+    boton.disabled = ocupado || !estado.stems.length || !catalogo.tiendas.length;
+}
+
+function ocupar(on) {
+    ocupado = on;
+    const boton = $('#crConfirmarCarrito');
+    boton.querySelector('.spinner-border').hidden = !on;
+    boton.querySelector('.bi').hidden = on;
+    $('#crNombreDiseno').disabled = $('#crTienda').disabled = on;
+    actualizarBotonCarrito();
+}
+
+function prepararGuardado(resaltar) {
+    const caja = $('#crGuardar');
+    $('#crGuardarCampos').hidden = !SESION.cliente;
+    $('#crGuardarSesion').hidden = SESION.cliente;
+    $('#crGuardarSesionTexto').textContent = SESION.sesion
+        ? 'Tu cuenta no es de cliente. Para guardar el diseño y comprarlo entra con una cuenta de cliente.'
+        : 'Inicia sesión con tu cuenta de cliente para guardar tu diseño y añadirlo al carrito. Tu diseño no se pierde.';
+    $('#crIniciarSesion').hidden = SESION.cliente || SESION.sesion;
+    $('#crIniciarSesion').href = SESION.login;
+    $('#crConfirmarCarrito').hidden = !SESION.cliente;
+    $('#crVerCarrito').hidden = true;
+    mostrarEstado(null, '');
+    if (SESION.cliente && !estado.stems.length) mostrarEstado('error', 'Agrega al menos una flor o follaje para poder guardar tu diseño.');
+    else if (SESION.cliente && !catalogo.tiendas.length) mostrarEstado('error', 'No hay sucursales disponibles en este momento.');
+    actualizarBotonCarrito();
+    caja.classList.toggle('cr-resaltar', !!resaltar);
+    if (resaltar) setTimeout(() => caja.scrollIntoView({ behavior: REDUCIDO ? 'auto' : 'smooth', block: 'nearest' }), 380);
+}
+
+// Si el cliente ya tiene carrito, se propone la misma sucursal (el carrito es de una sola tienda)
+async function tiendaDelCarrito() {
+    if (!SESION.cliente || tiendaConsultada) return;
+    tiendaConsultada = true;
+    try {
+        const r = await enviarJson('/api/carrito');
+        const id = r?.datos?.tienda_id;
+        if (id && r.datos.items?.length) tiendaCarrito = Number(id);
+        if (id && [...$('#crTienda').options].some((o) => Number(o.value) === Number(id))) {
+            $('#crTienda').value = id;
+            actualizarBotonCarrito();
+        }
+    } catch { /* sin carrito todavía */ }
+}
+
+function mensajeDe(error, paso) {
+    if (error?.estado === 403) return 'Esta acción es solo para cuentas de cliente.';
+    if (error?.estado === 404 && paso !== 'guardar') return 'El carrito todavía no está disponible en el sistema.';
+    if (error?.estado === 419) return 'La página expiró. Recárgala e intenta de nuevo; tu diseño no se pierde.';
+    const primero = Object.values(error?.errors ?? {})[0];
+    return escaparHtml((Array.isArray(primero) ? primero[0] : primero) ?? error?.mensaje ?? error?.message ?? 'Ocurrió un error. Intenta de nuevo.');
+}
+
+async function anadirAlCarrito() {
+    if (ocupado) return;
+    const d = datosDiseno();
+    if (!d.tallos.length) return mostrarEstado('error', 'Agrega al menos una flor o follaje para poder guardar tu diseño.');
+    if (!d.tienda_id) return mostrarEstado('error', 'No hay sucursales disponibles en este momento.');
+    if (tiendaCarrito && tiendaCarrito !== d.tienda_id) {
+        const nombre = catalogo.tiendas.find((t) => t.id === tiendaCarrito)?.nombre ?? 'otra sucursal';
+        return mostrarEstado('error', `Tu carrito ya tiene productos de ${escaparHtml(nombre)}. Elige esa sucursal o termina esa compra primero.`);
+    }
+
+    let paso = 'guardar';
+    ocupar(true);
+    try {
+        const clave = claveDiseno(d);
+        if (!guardado || guardado.clave !== clave) {
+            mostrarEstado(null, 'Guardando tu diseño…');
+            const foto = await (window.Floral3D?.snapshot?.({ ancho: 1200, tipo: 'image/jpeg', calidad: .88 }) ?? Promise.resolve(null)).catch(() => null);
+            if (!foto) throw { mensaje: 'No se pudo tomar la foto del diseño. Intenta de nuevo.' };
+            const fd = new FormData();
+            fd.append('datos', JSON.stringify(d));
+            fd.append('imagen', foto, 'diseno.jpg');
+            const r = await enviarJson('/api/creador/disenos', 'POST', fd);
+            guardado = { clave, diseno: r.datos, enCarrito: false };
+        }
+
+        paso = 'carrito';
+        mostrarEstado(null, 'Añadiendo al carrito…');
+        const r = await enviarJson('/api/carrito/items', 'POST', { diseno_personalizado_id: guardado.diseno.id, cantidad: 1 });
+        guardado.enCarrito = true;
+        tiendaCarrito = Number(guardado.diseno.tienda_id);
+
+        let aviso = '';
+        const item = (r?.datos?.items ?? []).find((i) => Number(i.diseno_personalizado_id) === Number(guardado.diseno.id));
+        if (item && d.tarjeta.activa) {
+            paso = 'tarjeta';
+            await enviarJson(`/api/carrito/items/${item.id}`, 'PATCH', {
+                plantilla_tarjeta_id: d.tarjeta.plantilla_id,
+                dedicatoria_para: d.tarjeta.para || null,
+                dedicatoria_mensaje: d.tarjeta.mensaje || null,
+                dedicatoria_firma: d.tarjeta.firma || null,
+            }).catch((e) => { aviso = ` La dedicatoria no se pudo guardar (${mensajeDe(e, paso)}); puedes escribirla en el carrito.`; });
+        }
+
+        window.dispatchEvent(new CustomEvent('zafiro:carrito-actualizado', { detail: r }));
+        mostrarEstado('ok', `¡Listo! «${escaparHtml(guardado.diseno.nombre)}» está en tu carrito por ${fmt(guardado.diseno.precio)}.${aviso}`);
+        if (SESION.carrito) { $('#crVerCarrito').href = SESION.carrito; $('#crVerCarrito').hidden = false; }
+    } catch (error) {
+        if (error?.estado === 401) {
+            guardarBorrador();
+            window.location.href = SESION.login;
+            return;
+        }
+        const previo = paso !== 'guardar' ? 'Tu diseño quedó guardado, pero no se pudo añadir al carrito: ' : '';
+        mostrarEstado('error', previo + mensajeDe(error, paso));
+    } finally {
+        ocupar(false);
+    }
+}
+
+$('#crConfirmarCarrito').addEventListener('click', anadirAlCarrito);
+$('#crNombreDiseno').addEventListener('input', actualizarBotonCarrito);
+$('#crTienda').addEventListener('change', actualizarBotonCarrito);
+$('#crIniciarSesion').addEventListener('click', guardarBorrador);
+
+// Borrador: el diseño se conserva mientras el cliente inicia sesión
+function guardarBorrador() {
+    try {
+        localStorage.setItem(BORRADOR, JSON.stringify({
+            t: Date.now(),
+            base: estado.base,
+            tallos: estado.stems.map((s) => s.id),
+            comps: estado.comps,
+            liston: estado.liston,
+            tarjeta: estado.tarjeta,
+            nombre: $('#crNombreDiseno').value,
+        }));
+    } catch { /* almacenamiento no disponible */ }
+}
+
+function restaurarBorrador() {
+    let b = null;
+    try {
+        b = JSON.parse(localStorage.getItem(BORRADOR) ?? 'null');
+        localStorage.removeItem(BORRADOR);
+    } catch { return false; }
+    if (!b || Date.now() - (b.t ?? 0) > 86400000) return false;
+
+    if (INS[b.base]?.forma) estado.base = b.base;
+    estado.stems = (b.tallos ?? []).filter((id) => INS[id]?.def).map((id) => ({ uid: uid++, id }));
+    estado.comps = Object.fromEntries(Object.entries(b.comps ?? {}).filter(([id, n]) => INS[id]?.extra && n > 0)
+        .map(([id, n]) => [id, Math.min(n, INS[id].max_por_diseno ?? n)]));
+    const l = b.liston ?? {};
+    if (LISTON_ESTILOS.some((e) => e.clave === l.estilo)) estado.liston.estilo = l.estilo;
+    if (LISTON_COLORES.some((c) => c.hex === l.color)) estado.liston.color = l.color;
+    if (CHONGOS.some((c) => c.clave === l.chongo)) estado.liston.chongo = l.chongo;
+    const t = b.tarjeta ?? {};
+    estado.tarjeta.activa = t.activa !== false && catalogo.plantillas.length > 0;
+    if (catalogo.plantillas.some((p) => p.id === t.plantilla)) estado.tarjeta.plantilla = t.plantilla;
+    for (const k of ['para', 'mensaje', 'firma']) estado.tarjeta[k] = String(t[k] ?? '');
+    nombreRecuperado = String(b.nombre ?? '');
+    return estado.stems.length > 0 || Object.keys(estado.comps).length > 0;
+}
+
+function aplicarBorradorEnPanel() {
+    const t = estado.tarjeta;
+    $('#crPara').value = t.para; $('#crMensaje').value = t.mensaje; $('#crFirma').value = t.firma;
+    $('#crMensajeCuenta').textContent = `${t.mensaje.length} / ${$('#crMensaje').maxLength}`;
+    $('#crTarjetaActiva').checked = t.activa;
+    $('#crTarjetaCuerpo').hidden = !t.activa;
+    $('#crNombreDiseno').value = nombreRecuperado;
+    redibujarTarjeta();
+}
 
 const btnGirar = $('#crGirar');
 btnGirar.setAttribute('aria-pressed', String(!REDUCIDO));
@@ -966,8 +1188,12 @@ async function iniciar() {
         return;
     }
 
+    const recuperado = restaurarBorrador();
     pintarListas();
     iniciarTarjeta();
+    $('#crTienda').innerHTML = catalogo.tiendas.map((t) => `<option value="${t.id}">${escaparHtml(t.nombre)}</option>`).join('');
+    $('#crTiendaCampo').hidden = catalogo.tiendas.length < 2;
+    if (recuperado) aplicarBorradorEnPanel();
     render();
     window.Floral = {
         estado, INS, bus, tarjeta, listo: true,
@@ -977,6 +1203,7 @@ async function iniciar() {
         fail: fallar,
     };
     window.dispatchEvent(new Event('floral:listo'));
+    if (recuperado) aviso(SESION.cliente ? 'Recuperamos el diseño que estabas armando. Ya puedes añadirlo al carrito.' : 'Recuperamos el diseño que estabas armando.');
 
     setTimeout(() => {
         if (!window.Floral3D) fallar('No se pudo cargar la vista 3D (usa three.js desde internet). El cotizador sigue funcionando.');

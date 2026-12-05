@@ -162,6 +162,8 @@ Route::prefix('cuenta')
 
 // I3 - Creador 3D
 Route::view('/creador', 'creador.index')->name('creador');
+// Si el cliente no ha iniciado sesión, el login lo devuelve al creador (redirect()->intended)
+Route::redirect('/creador/entrar', '/creador')->middleware('auth')->name('creador.entrar');
 /** ==== Fin Integrante 3 ==== */
 
 

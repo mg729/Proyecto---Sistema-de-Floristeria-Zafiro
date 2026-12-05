@@ -82,6 +82,9 @@ Route::prefix('inventario')->middleware(['auth:sanctum', 'rol:admin'])->group(fu
 
 Route::get('/promociones/vigentes', [PromocionController::class, 'vigentes'])->middleware('throttle:60,1');
 Route::get('/creador/catalogo', [CreadorController::class, 'catalogo'])->middleware('throttle:60,1');
+Route::post('/creador/disenos', [CreadorController::class, 'guardar'])
+    ->middleware(['auth:sanctum', 'cliente', 'throttle:20,1'])
+    ->name('api.creador.disenos.store');
 
 Route::middleware(['auth:sanctum', 'cliente'])->group(function () {
     Route::get('/fechas-especiales/proximas', [FechaEspecialController::class, 'proximas']);
