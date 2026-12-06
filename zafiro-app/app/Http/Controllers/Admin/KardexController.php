@@ -33,6 +33,18 @@ class KardexController extends Controller
             ->when($request->filled('tienda_id'), fn ($q) => $q->where('l.tienda_id', $request->integer('tienda_id')))
             ->when($request->filled('insumo_id'), fn ($q) => $q->where('l.insumo_id', $request->integer('insumo_id')))
             ->when($request->filled('tipo'), fn ($q) => $q->where('m.tipo', $request->input('tipo')))
+            // Buscar por insumo, SKU, código de lote, motivo (ej. "PED-TGU01" o "Merma") o empleado
+            ->when($request->filled('buscar'), function ($q) use ($request) {
+                $buscar = '%' . trim($request->input('buscar')) . '%';
+                $q->where(function ($q) use ($buscar) {
+                    $q->where('i.nombre', 'like', $buscar)
+                        ->orWhere('i.sku', 'like', $buscar)
+                        ->orWhere('l.codigo_lote', 'like', $buscar)
+                        ->orWhere('m.motivo', 'like', $buscar)
+                        ->orWhere('ue.nombre', 'like', $buscar)
+                        ->orWhere('ue.apellido', 'like', $buscar);
+                });
+            })
             ->orderByDesc('m.created_at')
             ->orderByDesc('m.id')
             ->select([
