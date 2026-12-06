@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\FacturacionException;
 use App\Models\Carrito;
 use App\Models\Cliente;
 use App\Models\Direccion;
@@ -26,6 +27,7 @@ class CheckoutService
         private AgendaService $agenda,
     ) {
     }
+
     public function procesar(Cliente $cliente, User $usuario, array $d, ?UploadedFile $comprobante = null): Pedido
     {
         return DB::transaction(function () use ($cliente, $usuario, $d, $comprobante) {
@@ -95,7 +97,6 @@ class CheckoutService
                 'isv' => $resumen['isv'],
                 'total' => $resumen['total'],
                 'notas_cliente' => $d['notas_cliente'] ?? null,
-                // La transferencia tiene 24 horas para confirmarse
                 'fecha_limite_pago' => $metodo->requiere_comprobante ? now()->addHours(24) : null,
             ]);
 
@@ -166,30 +167,16 @@ class CheckoutService
         });
     }
 
-    /**
-     * AQUÍ SE CONECTAN LOS SERVICIOS DE LOS OTROS (distribución, sección 6):
-     *
-     *  - I5 -> InventarioService: verificar el stock de la tienda y descontarlo
-     *          según la receta de cada línea de $pedido->items.
-     *  - I1 -> FacturaService: emitir la factura SAR de $pedido
-     *          (cuando el pago es con tarjeta, o cuando se confirme la transferencia).
-     *
-     * Mientras no existan, el checkout termina en "pedido creado".
-     * Al conectarlos, se llaman desde este método y siguen dentro de la transacción.
-     */
     private function conectarServiciosDeOtros(Pedido $pedido): void
     {
-        // I5 -> InventarioService: pendiente, aún no existe
-
         if ($pedido->pagos()->where('estado', 'aprobado')->exists()) {
             try {
-                app(\App\Services\FacturacionService::class)->emitir($pedido->id);
-            } catch (\App\Exceptions\FacturacionException $e) {
+                app(FacturacionService::class)->emitir($pedido->id);
+            } catch (FacturacionException $e) {
                 throw ValidationException::withMessages(['carrito' => $e->getMessage()]);
             }
         }
     }
-
 
     private function simularTarjeta(array $d): array
     {
@@ -244,10 +231,6 @@ class CheckoutService
         return $suma % 10 === 0;
     }
 
-    /**
-     * Guarda el comprobante fuera de la carpeta pública y con nombre aleatorio.
-     * Cuando el I5 entregue AlmacenamientoSeguroService, se cambia solo este método.
-     */
     private function guardarComprobante(UploadedFile $archivo): string
     {
         return $archivo->store('comprobantes');

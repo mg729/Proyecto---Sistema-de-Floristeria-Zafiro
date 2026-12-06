@@ -48,7 +48,6 @@ class CarritoSeeder extends Seeder
         foreach ($clientes as $n => $cliente) {
             if ($cliente->user_id == $usuarioPrincipal) {
                 $carritos[] = [$cliente->id, $tgu];
-                $carritos[] = [$cliente->id, $sps];
                 continue;
             }
 

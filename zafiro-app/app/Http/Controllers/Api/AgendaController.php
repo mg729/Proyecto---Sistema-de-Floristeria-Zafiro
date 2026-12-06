@@ -23,7 +23,8 @@ class AgendaController extends Controller
             'tienda_id' => ['nullable', 'exists:tiendas,id'],
         ]);
 
-        $tiendaId = $this->carritos->obtener($request->user()->cliente)?->tienda_id ?? ($datos['tienda_id'] ?? null);
+        $tiendaId = $this->carritos->obtener($request->user()->cliente)?->tienda_id
+            ?? ($datos['tienda_id'] ?? null);
 
         if (! $tiendaId) {
             return response()->json([
