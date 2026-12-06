@@ -12,8 +12,8 @@ return new class extends Migration
         Schema::create('pedido_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('pedido_id')->constrained('pedidos')->cascadeOnDelete();
-            $table->foreignId('variante_arreglo_id')->nullable()->constrained('variantes_arreglo')->restrictOnDelete();
-            $table->foreignId('diseno_personalizado_id')->nullable()->constrained('disenos_personalizados')->restrictOnDelete();
+            $table->foreignId('variante_arreglo_id')->nullable()->constrained('variantes_arreglo');
+            $table->foreignId('diseno_personalizado_id')->nullable()->constrained('disenos_personalizados');
             $table->string('descripcion', 200);
             $table->unsignedSmallInteger('cantidad');
             $table->decimal('precio_unitario', 10, 2);

@@ -12,8 +12,8 @@ return new class extends Migration
         Schema::create('carrito_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('carrito_id')->constrained('carritos')->cascadeOnDelete();
-            $table->foreignId('variante_arreglo_id')->nullable()->constrained('variantes_arreglo')->restrictOnDelete();
-            $table->foreignId('diseno_personalizado_id')->nullable()->constrained('disenos_personalizados')->restrictOnDelete();
+            $table->foreignId('variante_arreglo_id')->nullable()->constrained('variantes_arreglo');
+            $table->foreignId('diseno_personalizado_id')->nullable()->constrained('disenos_personalizados');
             $table->unsignedSmallInteger('cantidad')->default(1);
             $table->foreignId('plantilla_tarjeta_id')->nullable()->constrained('plantillas_tarjeta')->nullOnDelete();
             $table->string('dedicatoria_para', 100)->nullable();
