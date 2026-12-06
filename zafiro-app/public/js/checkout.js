@@ -19,7 +19,6 @@
 
     const campo = (nombre) => form.elements[nombre];
     const tipo = () => form.querySelector('[name="tipo"]:checked').value;
-    const metodo = () => form.querySelector('[name="metodo_pago_id"]:checked');
 
 
     const avisar = (mensaje, tipoAlerta = 'danger') => {
@@ -62,8 +61,8 @@
             b.className = `badge rounded-pill ${activo ? 'text-bg-success' : 'text-bg-light border'}`;
         });
         document.getElementById('botonAtras').classList.toggle('invisible', n === 1);
-        document.getElementById('botonSiguiente').classList.toggle('d-none', n === 3);
-        document.getElementById('botonConfirmar').classList.toggle('d-none', n !== 3);
+        document.getElementById('botonSiguiente').classList.toggle('d-none', n === 2);
+        document.getElementById('botonConfirmar').classList.toggle('d-none', n !== 2);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -250,26 +249,10 @@
         pintarCalendario();
     });
 
-    const aplicarMetodo = () => {
-        const m = metodo();
-        document.getElementById('pagoTarjeta').classList.toggle('d-none', m?.dataset.slug !== 'tarjeta');
-        document.getElementById('pagoTransferencia').classList.toggle('d-none', m?.dataset.comprobante !== '1');
-        document.getElementById('pagoEfectivo').classList.toggle('d-none', m?.dataset.slug === 'tarjeta' || m?.dataset.comprobante === '1');
-    };
-    form.querySelectorAll('[name="metodo_pago_id"]').forEach((r) => r.addEventListener('change', aplicarMetodo));
-
-    campo('tarjeta_numero').addEventListener('input', (e) => {
-        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 19).replace(/(.{4})/g, '$1 ').trim();
-    });
-    campo('tarjeta_vence').addEventListener('input', (e) => {
-        const digitos = e.target.value.replace(/\D/g, '').slice(0, 4);
-        e.target.value = digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
-    });
     campo('rtn').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 14); });
 
     const pasoDelCampo = (nombre) => {
         if (['rtn', 'nombre_facturacion'].includes(nombre)) return 2;
-        if (/^(metodo_pago_id|tarjeta_|comprobante)/.test(nombre)) return 3;
         return 1;
     };
 
@@ -286,10 +269,6 @@
         if (tipo() === 'retiro_tienda') {
             ['zona_id', 'direccion_entrega', 'guardar_direccion', 'alias_direccion', 'es_sorpresa'].forEach((n) => envio.delete(n));
         }
-        const m = metodo();
-        if (m?.dataset.slug !== 'tarjeta') ['tarjeta_numero', 'tarjeta_vence', 'tarjeta_cvv'].forEach((n) => envio.delete(n));
-        if (m?.dataset.comprobante !== '1') envio.delete('comprobante');
-
         try {
             const respuesta = await zafiroFetch.post(urls.checkout, envio);
             window.location.href = respuesta.datos.url;
@@ -321,7 +300,6 @@
     });
 
 
-    aplicarMetodo();
     aplicarTipo();
     pintarCalendario();
     mostrarPaso(1);

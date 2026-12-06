@@ -25,12 +25,13 @@ class CheckoutService
     public function __construct(
         private CarritoService $carritos,
         private AgendaService $agenda,
+        private AlmacenamientoSeguroService $almacenamiento,
     ) {
     }
 
-    public function procesar(Cliente $cliente, User $usuario, array $d, ?UploadedFile $comprobante = null): Pedido
+    public function procesar(Cliente $cliente, User $usuario, array $d): Pedido
     {
-        return DB::transaction(function () use ($cliente, $usuario, $d, $comprobante) {
+        return DB::transaction(function () use ($cliente, $usuario, $d) {
             $carrito = Carrito::where('cliente_id', $cliente->id)
                 ->where('expira_en', '>', now())
                 ->latest('updated_at')
@@ -63,33 +64,15 @@ class CheckoutService
 
             $this->agenda->verificarCupo($tienda->id, (int) $d['turno_entrega_id'], $d['fecha_entrega']);
 
-            $metodo = MetodoPago::where('activo', true)->find($d['metodo_pago_id']);
-            if (! $metodo) {
-                throw ValidationException::withMessages(['metodo_pago_id' => 'Ese método de pago no está disponible.']);
-            }
-
-            $esTarjeta = $metodo->slug === 'tarjeta';
-            $pago = $esTarjeta
-                ? $this->simularTarjeta($d)
-                : ['estado' => 'pendiente', 'referencia' => null, 'ultimos4' => null, 'marca' => null];
-
-            $comprobanteRuta = null;
-            if ($metodo->requiere_comprobante) {
-                if (! $comprobante) {
-                    throw ValidationException::withMessages(['comprobante' => 'Sube el comprobante de la transferencia.']);
-                }
-                $comprobanteRuta = $this->guardarComprobante($comprobante);
-            }
-
-            $estados = EstadoPedido::pluck('id', 'slug');
-            $pagado = $pago['estado'] === 'aprobado';
-            $secuencia = Pedido::where('tienda_id', $tienda->id)->count() + 1;
+            $estadoPendienteId = EstadoPedido::where('slug', 'pendiente')->value('id');
+            $ultimoCodigo = Pedido::where('tienda_id', $tienda->id)->max('codigo');
+            $secuencia = $ultimoCodigo ? ((int) substr($ultimoCodigo, -6)) + 1 : 1;
 
             $pedido = Pedido::create([
                 'codigo' => sprintf('PED-%s-%06d', $tienda->codigo, $secuencia),
                 'cliente_id' => $cliente->id,
                 'tienda_id' => $tienda->id,
-                'estado_pedido_id' => $pagado ? $estados['pagado'] : $estados['pendiente'],
+                'estado_pedido_id' => $estadoPendienteId,
                 'cupon_id' => $resumen['cupon']['id'] ?? null,
                 'subtotal' => $resumen['subtotal'],
                 'descuento_cupon' => $resumen['descuento_cupon'],
@@ -97,7 +80,7 @@ class CheckoutService
                 'isv' => $resumen['isv'],
                 'total' => $resumen['total'],
                 'notas_cliente' => $d['notas_cliente'] ?? null,
-                'fecha_limite_pago' => $metodo->requiere_comprobante ? now()->addHours(24) : null,
+                'fecha_limite_pago' => null,
             ]);
 
             foreach ($resumen['items'] as $linea) {
@@ -130,54 +113,88 @@ class CheckoutService
                 'es_sorpresa' => (bool) ($d['es_sorpresa'] ?? false),
             ]);
 
+            HistorialEstadoPedido::create([
+                'pedido_id' => $pedido->id,
+                'estado_pedido_id' => $estadoPendienteId,
+                'user_id' => $usuario->id,
+                'comentario' => 'Pedido agendado. El pago se habilitará cuando el taller termine el armado.',
+            ]);
+
+            $this->guardarDatosDelCliente($cliente, $d, $zonaId);
+
+            $carrito->delete();
+
+            return $pedido->load(['items', 'entrega', 'estado']);
+        });
+    }
+
+    public function pagar(Pedido $pedido, Cliente $cliente, User $usuario, array $d, ?UploadedFile $comprobante = null): Pedido
+    {
+        return DB::transaction(function () use ($pedido, $cliente, $usuario, $d, $comprobante) {
+            $pedido = Pedido::with('estado')->whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+
+            abort_unless((int) $pedido->cliente_id === (int) $cliente->id, 403, 'Ese pedido no es tuyo.');
+
+            if ($pedido->estado->slug !== 'listo_para_entregar') {
+                throw ValidationException::withMessages([
+                    'pedido' => 'El pago solo se habilita cuando el pedido está listo para entregar.',
+                ]);
+            }
+
+            $metodo = MetodoPago::where('activo', true)->find($d['metodo_pago_id']);
+            if (! $metodo) {
+                throw ValidationException::withMessages(['metodo_pago_id' => 'Ese método de pago no está disponible.']);
+            }
+
+            $esTarjeta = $metodo->slug === 'tarjeta';
+            $pagoDatos = $esTarjeta
+                ? $this->simularTarjeta($d)
+                : [
+                    'estado' => 'aprobado',
+                    'referencia' => 'PAG-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT),
+                    'ultimos4' => null,
+                    'marca' => null,
+                ];
+
+            $comprobanteRuta = null;
+            if ($metodo->requiere_comprobante) {
+                if (! $comprobante) {
+                    throw ValidationException::withMessages(['comprobante' => 'Sube el comprobante de la transferencia.']);
+                }
+                $comprobanteRuta = $this->almacenamiento->guardarImagen($comprobante, 'comprobantes', 'comprobante');
+            }
+
+            $estadoPagadoId = EstadoPedido::where('slug', 'pagado')->value('id');
+
             Pago::create([
                 'pedido_id' => $pedido->id,
                 'metodo_pago_id' => $metodo->id,
                 'monto' => $pedido->total,
-                'estado' => $pago['estado'],
-                'referencia' => $pago['referencia'],
-                'tarjeta_ultimos4' => $pago['ultimos4'],
-                'tarjeta_marca' => $pago['marca'],
+                'estado' => $pagoDatos['estado'],
+                'referencia' => $pagoDatos['referencia'],
+                'tarjeta_ultimos4' => $pagoDatos['ultimos4'],
+                'tarjeta_marca' => $pagoDatos['marca'],
                 'comprobante' => $comprobanteRuta,
-                'fecha_pago' => $pagado ? now() : null,
+                'fecha_pago' => now(),
             ]);
+
+            $pedido->update(['estado_pedido_id' => $estadoPagadoId]);
 
             HistorialEstadoPedido::create([
                 'pedido_id' => $pedido->id,
-                'estado_pedido_id' => $estados['pendiente'],
+                'estado_pedido_id' => $estadoPagadoId,
                 'user_id' => $usuario->id,
-                'comentario' => 'Pedido creado desde el checkout.',
+                'comentario' => "Pago registrado ({$metodo->nombre}).",
             ]);
-            if ($pagado) {
-                HistorialEstadoPedido::create([
-                    'pedido_id' => $pedido->id,
-                    'estado_pedido_id' => $estados['pagado'],
-                    'user_id' => $usuario->id,
-                    'comentario' => 'Pago con tarjeta aprobado.',
-                ]);
-            }
 
-            $this->guardarDatosDelCliente($cliente, $d, $zonaId);
-
-            $this->conectarServiciosDeOtros($pedido);
-
-            $carrito->delete();
-
-            return $pedido->load(['items', 'entrega', 'pagos']);
-        });
-    }
-
-    private function conectarServiciosDeOtros(Pedido $pedido): void
-    {
-        app(InventarioService::class)->consumirPedido($pedido);
-
-        if ($pedido->pagos()->where('estado', 'aprobado')->exists()) {
             try {
                 app(FacturacionService::class)->emitir($pedido->id);
             } catch (FacturacionException $e) {
-                throw ValidationException::withMessages(['carrito' => $e->getMessage()]);
+                throw ValidationException::withMessages(['pedido' => $e->getMessage()]);
             }
-        }
+
+            return $pedido->fresh(['items', 'entrega', 'pagos.metodoPago', 'estado', 'factura']);
+        });
     }
 
     private function simularTarjeta(array $d): array
@@ -233,10 +250,6 @@ class CheckoutService
         return $suma % 10 === 0;
     }
 
-    private function guardarComprobante(UploadedFile $archivo): string
-    {
-        return $archivo->store('comprobantes');
-    }
 
     private function guardarDatosDelCliente(Cliente $cliente, array $d, ?int $zonaId): void
     {

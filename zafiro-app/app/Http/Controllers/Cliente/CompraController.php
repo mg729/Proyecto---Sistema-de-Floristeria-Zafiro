@@ -45,7 +45,6 @@ class CompraController extends Controller
             'tienda' => $carrito->tienda,
             'tarifas' => $tarifas,
             'direcciones' => $cliente->direcciones()->with('zona')->orderByDesc('es_principal')->get(),
-            'metodos' => MetodoPago::where('activo', true)->orderBy('id')->get(),
         ]);
     }
 
@@ -53,8 +52,9 @@ class CompraController extends Controller
     {
         abort_unless((int) $pedido->cliente_id === (int) $request->user()->cliente->id, 403, 'Ese pedido no es tuyo.');
 
-        $pedido->load(['items', 'entrega.turno', 'entrega.zona', 'pagos.metodoPago', 'estado', 'tienda', 'cupon']);
+        $pedido->load(['items', 'entrega.turno', 'entrega.zona', 'pagos.metodoPago', 'estado', 'tienda', 'cupon', 'factura']);
+        $metodos = MetodoPago::where('activo', true)->orderBy('id')->get();
 
-        return view('cliente.confirmacion', compact('pedido'));
+        return view('cliente.confirmacion', compact('pedido', 'metodos'));
     }
 }

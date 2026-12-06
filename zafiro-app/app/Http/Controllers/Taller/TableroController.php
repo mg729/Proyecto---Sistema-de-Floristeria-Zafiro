@@ -219,7 +219,7 @@ class TableroController extends Controller
             $estados = EstadoPedido::pluck('id', 'slug');
 
             if ($datos['estado'] === 'en_armado') {
-                // Descuenta la receta de los lotes (si ya se descontó en el checkout, no repite)
+                // Descuenta la receta de los lotes (si ya se descontó antes, no repite)
                 $inventario->consumirArreglo($item, $pedido->tienda_id, $empleadoId);
                 $item->update(['estado_preparacion' => 'en_armado', 'fecha_inicio_armado' => now()]);
                 $this->cambiarEstadoPedido($pedido, 'en_armado', ['pendiente'], $usuario->id, 'Comenzó el armado.', $estados);

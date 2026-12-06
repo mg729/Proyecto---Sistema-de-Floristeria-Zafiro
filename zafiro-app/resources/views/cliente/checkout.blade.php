@@ -27,7 +27,6 @@
         <ol class="list-unstyled d-flex gap-2 mb-4" id="indicadorPasos">
             <li class="badge rounded-pill text-bg-success" data-indicador="1">1 · Entrega</li>
             <li class="badge rounded-pill text-bg-light border" data-indicador="2">2 · Facturación</li>
-            <li class="badge rounded-pill text-bg-light border" data-indicador="3">3 · Pago</li>
         </ol>
 
         <div id="checkoutAviso"></div>
@@ -165,58 +164,6 @@
                         </div>
                     </section>
 
-                    <section data-paso="3" class="card zf-tarjeta mb-3 d-none">
-                        <div class="card-body">
-                            <h2 class="h5 mb-3">¿Cómo pagas?</h2>
-
-                            @foreach ($metodos as $m)
-                                <div class="form-check border rounded-3 p-3 ps-5 mb-2">
-                                    <input class="form-check-input" type="radio" name="metodo_pago_id" id="metodo{{ $m->id }}"
-                                           value="{{ $m->id }}" data-slug="{{ $m->slug }}" data-comprobante="{{ $m->requiere_comprobante ? 1 : 0 }}"
-                                        @checked($loop->first)>
-                                    <label class="form-check-label w-100" for="metodo{{ $m->id }}">{{ $m->nombre }}</label>
-                                </div>
-                            @endforeach
-                            <div class="text-danger small" data-error="metodo_pago_id"></div>
-
-                            <div id="pagoTarjeta" class="mt-3 d-none">
-                                <div class="mb-3">
-                                    <label class="form-label" for="tarjeta_numero">Número de tarjeta</label>
-                                    <input id="tarjeta_numero" name="tarjeta_numero" class="form-control" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="4111 1111 1111 1111">
-                                    <div class="invalid-feedback"></div>
-                                </div>
-                                <div class="row">
-                                    <div class="col mb-3">
-                                        <label class="form-label" for="tarjeta_vence">Vence (MM/AA)</label>
-                                        <input id="tarjeta_vence" name="tarjeta_vence" class="form-control" autocomplete="cc-exp" maxlength="5" placeholder="08/29">
-                                        <div class="invalid-feedback"></div>
-                                    </div>
-                                    <div class="col mb-3">
-                                        <label class="form-label" for="tarjeta_cvv">CVV</label>
-                                        <input id="tarjeta_cvv" name="tarjeta_cvv" type="password" class="form-control" inputmode="numeric" autocomplete="cc-csc" maxlength="4">
-                                        <div class="invalid-feedback"></div>
-                                    </div>
-                                </div>
-                                <div class="small text-muted">Pago de demostración: no se cobra nada y solo se guarda la marca y los últimos 4 dígitos.</div>
-                            </div>
-
-                            <div id="pagoTransferencia" class="mt-3 d-none">
-                                <div class="alert alert-light border small">
-                                    Haz la transferencia por el total del pedido y sube aquí la foto o captura del comprobante.
-                                    Tienes 24 horas para confirmarla.
-                                </div>
-                                <label class="form-label" for="comprobante">Comprobante (JPG o PNG, máx. 4 MB)</label>
-                                <input id="comprobante" name="comprobante" type="file" class="form-control" accept="image/jpeg,image/png">
-                                <div class="invalid-feedback"></div>
-                            </div>
-
-                            <div id="pagoEfectivo" class="mt-3 d-none">
-                                <div class="alert alert-light border small mb-0">
-                                    Pagas en efectivo cuando recibes o retiras tu pedido.
-                                </div>
-                            </div>
-                        </div>
-                    </section>
 
                     <div class="d-flex justify-content-between">
                         <button type="button" class="btn zf-boton-secundario" id="botonAtras">Atrás</button>
