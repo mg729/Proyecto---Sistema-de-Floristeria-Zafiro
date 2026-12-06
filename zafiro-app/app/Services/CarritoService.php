@@ -252,7 +252,7 @@ class CarritoService
         return $this->base($item) + [
                 'tipo' => 'arreglo',
                 'descripcion' => $arreglo->nombre . ' · ' . ($variante->tamano->nombre ?? ''),
-                'imagen' => $this->urlImagen($arreglo->imagenes->sortBy('orden')->first()?->ruta),
+                'imagen' => ($foto = $arreglo->imagenes->sortBy('orden')->first()) ? asset($foto->ruta) : null,
                 'precio_unitario' => $precio,
                 'promocion_id' => $mejor?->id,
                 'promocion' => $mejor?->nombre,
