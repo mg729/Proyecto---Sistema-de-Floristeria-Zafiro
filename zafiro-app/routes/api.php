@@ -155,6 +155,11 @@ Route::middleware(['auth:sanctum', 'rol:admin,florista'])->prefix('taller')->nam
     Route::patch('/arreglos/{item}/estado', [TableroController::class, 'cambiarEstado'])
         ->whereNumber('item')
         ->name('arreglos.estado');
+
+    // Retiro en tienda: el admin entrega el pedido (si es efectivo, se cobra y factura aquí)
+    Route::patch('/pedidos/{pedido}/entrega-tienda', [TableroController::class, 'entregarEnTienda'])
+        ->whereNumber('pedido')
+        ->name('pedidos.entrega-tienda');
 });
 
 // I5 - Entregas del repartidor
