@@ -92,9 +92,9 @@ class TableroController extends Controller
 
         return response()->json([
             'datos' => [
-                // 'pagado' también entra: el checkout del I4 deja pagado el pedido con tarjeta antes del armado
-                'pendiente' => $this->porArreglo($items, 'pendiente', ['pendiente', 'en_armado', 'pagado']),
-                'en_armado' => $this->porArreglo($items, 'en_armado', ['pendiente', 'en_armado', 'listo_para_entregar', 'pagado']),
+                // El pago se habilita al terminar el armado: Pendiente y En Armado nunca tienen pedidos pagados
+                'pendiente' => $this->porArreglo($items, 'pendiente', ['pendiente', 'en_armado']),
+                'en_armado' => $this->porArreglo($items, 'en_armado', ['pendiente', 'en_armado', 'listo_para_entregar']),
                 'listo' => $this->porArreglo($items, 'listo', ['en_armado', 'listo_para_entregar', 'pagado']),
                 'en_ruta' => $this->porPedido($items, 'en_ruta'),
                 'entregado' => $this->porPedido($items, 'entregado')->take(10)->values(),
