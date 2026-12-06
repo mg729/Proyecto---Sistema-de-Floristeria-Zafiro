@@ -146,6 +146,29 @@ class CheckoutService
                 throw ValidationException::withMessages(['metodo_pago_id' => 'Ese método de pago no está disponible.']);
             }
 
+            if ($metodo->slug === 'efectivo') {
+                if ($this->pagoEfectivoPendiente($pedido)) {
+                    throw ValidationException::withMessages(['pedido' => 'Este pedido ya se pagará en efectivo al entregarlo.']);
+                }
+
+                Pago::create([
+                    'pedido_id' => $pedido->id,
+                    'metodo_pago_id' => $metodo->id,
+                    'monto' => $pedido->total,
+                    'estado' => 'pendiente',
+                ]);
+
+                HistorialEstadoPedido::create([
+                    'pedido_id' => $pedido->id,
+                    'estado_pedido_id' => $pedido->estado_pedido_id,
+                    'user_id' => $usuario->id,
+                    'comentario' => 'Pagará en efectivo al recibir el pedido.',
+                ]);
+
+                return $pedido->fresh(['items', 'entrega', 'pagos.metodoPago', 'estado', 'factura']);
+            }
+
+            $this->pagoEfectivoPendiente($pedido)?->delete();
             $esTarjeta = $metodo->slug === 'tarjeta';
             $pagoDatos = $esTarjeta
                 ? $this->simularTarjeta($d)
@@ -195,6 +218,48 @@ class CheckoutService
 
             return $pedido->fresh(['items', 'entrega', 'pagos.metodoPago', 'estado', 'factura']);
         });
+    }
+
+    // El pago en efectivo que todavía no se ha cobrado (o null). Lo usa también el I5.
+    public function pagoEfectivoPendiente(Pedido $pedido): ?Pago
+    {
+        return $pedido->pagos()
+            ->where('estado', 'pendiente')
+            ->whereHas('metodoPago', fn ($q) => $q->where('slug', 'efectivo'))
+            ->lockForUpdate()
+            ->first();
+    }
+
+    // I5 lo llama al entregar (repartidor o retiro en tienda), dentro de su transacción:
+    // aprueba el pago en efectivo, pasa el pedido a Pagado y emite la factura. Si no hay efectivo pendiente, no hace nada.
+    public function confirmarPagoEfectivo(Pedido $pedido, User $usuario): void
+    {
+        $pago = $this->pagoEfectivoPendiente($pedido);
+        if (! $pago) {
+            return;
+        }
+
+        $pago->update([
+            'estado' => 'aprobado',
+            'referencia' => 'EFE-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT),
+            'fecha_pago' => now(),
+        ]);
+
+        $estadoPagadoId = EstadoPedido::where('slug', 'pagado')->value('id');
+        $pedido->update(['estado_pedido_id' => $estadoPagadoId]);
+
+        HistorialEstadoPedido::create([
+            'pedido_id' => $pedido->id,
+            'estado_pedido_id' => $estadoPagadoId,
+            'user_id' => $usuario->id,
+            'comentario' => 'Pago en efectivo recibido al entregar.',
+        ]);
+
+        try {
+            app(FacturacionService::class)->emitir($pedido->id);
+        } catch (FacturacionException $e) {
+            throw ValidationException::withMessages(['pedido' => $e->getMessage()]);
+        }
     }
 
     private function simularTarjeta(array $d): array
