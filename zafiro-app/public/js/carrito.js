@@ -229,15 +229,16 @@
         lineas.innerHTML = `<div class="card zf-tarjeta"><ul class="list-group list-group-flush">${items.map(lineaPagina).join('')}</ul></div>`;
 
         const cupon = estado.cupon;
+        const cuponEnCarrito = cupon ?? estado.cupon_invalido;
         resumen.innerHTML = `
             <div class="card zf-tarjeta">
                 <div class="card-body">
                     <h2 class="h5">Resumen</h2>
 
                     <label class="form-label small mt-2" for="campoCupon">¿Tienes un cupón?</label>
-                    ${cupon ? `
+                    ${cuponEnCarrito ? `
                         <div class="d-flex justify-content-between align-items-center border rounded-3 px-3 py-2">
-                            <span><strong>${esc(cupon.codigo)}</strong><span class="small text-muted d-block">${esc(cupon.descripcion ?? '')}</span></span>
+                            <span><strong>${esc(cuponEnCarrito.codigo)}</strong><span class="small text-muted d-block">${esc(cuponEnCarrito.descripcion ?? '')}</span></span>
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-quitar-cupon>Quitar</button>
                         </div>` : `
                         <div class="input-group">

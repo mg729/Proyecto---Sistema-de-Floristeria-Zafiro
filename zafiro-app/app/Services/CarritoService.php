@@ -132,6 +132,7 @@ class CarritoService
                 'items' => [],
                 'cantidad_total' => 0,
                 'cupon' => null,
+                'cupon_invalido' => null,
                 'cupon_mensaje' => null,
                 'subtotal' => 0.0,
                 'descuento_cupon' => 0.0,
@@ -146,6 +147,7 @@ class CarritoService
         $subtotal = round(array_sum(array_column($lineas, 'total_linea')), 2);
 
         $cupon = null;
+        $cuponInvalido = null;
         $cuponMensaje = null;
         $descuentoCupon = 0.0;
 
@@ -154,6 +156,11 @@ class CarritoService
             $error = $this->errorDeCupon($carrito->cupon, $cliente, $carrito->tienda_id, $subtotal);
             if ($error) {
                 $cuponMensaje = $error;
+                $cuponInvalido = [
+                    'id' => $carrito->cupon->id,
+                    'codigo' => $carrito->cupon->codigo,
+                    'descripcion' => $carrito->cupon->descripcion,
+                ];
             } else {
                 $descuentoCupon = $this->descuentoDeCupon($carrito->cupon, $subtotal);
                 $cupon = [
@@ -189,6 +196,7 @@ class CarritoService
             'items' => $lineas,
             'cantidad_total' => (int) array_sum(array_column($lineas, 'cantidad')),
             'cupon' => $cupon,
+            'cupon_invalido' => $cuponInvalido,
             'cupon_mensaje' => $cuponMensaje,
             'subtotal' => $subtotal,
             'descuento_cupon' => $descuentoCupon,
