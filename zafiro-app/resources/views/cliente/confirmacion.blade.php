@@ -4,9 +4,15 @@
 
 @php
     $entrega = $pedido->entrega;
-    $pago = $pedido->pagos->last();
+    $pago = $pedido->pagos->sortByDesc('id')->first();
     $esDomicilio = $entrega->tipo === 'domicilio';
-    $textoPago = ['aprobado' => 'Aprobado', 'pendiente' => 'Pendiente de confirmar', 'rechazado' => 'Rechazado'];
+    $textoPago = ['aprobado' => 'Aprobado', 'pendiente' => 'Pendiente de cobrar', 'rechazado' => 'Rechazado'];
+    $efectivoPendiente = $pago && $pago->estado === 'pendiente' && $pago->metodoPago->slug === 'efectivo';
+    $notasMetodo = [
+        'efectivo' => 'Pagas al recibir tu pedido.',
+        'tarjeta' => 'Se cobra en el momento.',
+        'transferencia' => 'Sube la foto de tu comprobante.',
+    ];
 @endphp
 
 @section('content')
@@ -17,24 +23,17 @@
             <x-estado-pedido :estado="$pedido->estado->slug" />
         </div>
 
-        @if ($pago && $pago->estado === 'pendiente' && $pago->metodoPago->requiere_comprobante)
-            <x-alerta tipo="advertencia" titulo="Estamos revisando tu transferencia">
-                Recibimos tu comprobante. Confirmaremos el pago
-                @if ($pedido->fecha_limite_pago)
-                    antes del {{ $pedido->fecha_limite_pago->translatedFormat('d \d\e F, H:i') }}
-                @endif
-                y empezaremos a armar tu pedido.
-            </x-alerta>
-        @elseif ($pago && $pago->estado === 'pendiente')
+        @if ($efectivoPendiente)
             <x-alerta tipo="info" titulo="Pagas al recibir">
-                Tendrás que pagar {{ $pedido->total ? 'L ' . number_format($pedido->total, 2) : '' }} en efectivo
+                Tendrás que pagar L {{ number_format($pedido->total, 2) }} en efectivo
                 {{ $esDomicilio ? 'cuando te entreguen' : 'cuando retires' }} tu pedido.
             </x-alerta>
         @endif
 
-        <div class="row g-4 mt-1">
+        <div class="row g-4 mt-1 align-items-start">
             <div class="col-md-7">
-                <div class="card zf-tarjeta mb-3">
+                {{-- h-auto anula el height:100% de .zf-tarjeta, que estiraba la tarjeta y encimaba la siguiente --}}
+                <div class="card zf-tarjeta h-auto mb-3">
                     <div class="card-body">
                         <h2 class="h5">Lo que pediste</h2>
                         <ul class="list-unstyled mb-0">
@@ -56,11 +55,11 @@
                     </div>
                 </div>
 
-                <div class="card zf-tarjeta">
+                <div class="card zf-tarjeta h-auto">
                     <div class="card-body">
                         <h2 class="h5">{{ $esDomicilio ? 'Entrega a domicilio' : 'Retiro en tienda' }}</h2>
                         <p class="mb-1">
-                            <strong>{{ $entrega->fecha_entrega->translatedFormat('l d \d\e F \d\e Y') }}</strong><br>
+                            <strong>{{ $entrega->fecha_entrega->locale('es')->translatedFormat('l d \d\e F \d\e Y') }}</strong><br>
                             {{ $entrega->turno->nombre }} · {{ substr($entrega->turno->hora_inicio, 0, 5) }} a {{ substr($entrega->turno->hora_fin, 0, 5) }}
                         </p>
                         <p class="mb-0 small">
@@ -77,7 +76,7 @@
             </div>
 
             <div class="col-md-5">
-                <div class="card zf-tarjeta">
+                <div class="card zf-tarjeta h-auto">
                     <div class="card-body">
                         <h2 class="h5">Resumen y pago</h2>
                         <div class="d-flex justify-content-between"><span>Subtotal</span><span>L {{ number_format($pedido->subtotal, 2) }}</span></div>
@@ -92,14 +91,29 @@
                         <div class="d-flex justify-content-between fs-5 mb-3"><strong>Total</strong><strong>L {{ number_format($pedido->total, 2) }}</strong></div>
 
                         @if ($pedido->estado->slug === 'listo_para_entregar')
+                            @if ($pedido->fecha_limite_pago && ! $efectivoPendiente)
+                                <p class="small text-muted">Paga antes del {{ $pedido->fecha_limite_pago->locale('es')->translatedFormat('d \d\e F, H:i') }}.</p>
+                            @endif
+
+                            @if ($efectivoPendiente)
+                                <button type="button" class="btn zf-boton-secundario w-100" id="btnCambiarPago">Prefiero pagar ahora</button>
+                            @endif
+
                             <div id="pagoAviso"></div>
-                            <form id="formPagarPedido" data-url="{{ route('api.pedidos.pagar', $pedido) }}" novalidate>
+                            <form id="formPagarPedido" data-url="{{ route('api.pedidos.pagar', $pedido) }}" novalidate
+                                  class="{{ $efectivoPendiente ? 'd-none mt-3' : '' }}">
+                                <p class="fw-semibold mb-2">¿Cómo quieres pagar?</p>
                                 @foreach ($metodos as $m)
                                     <div class="form-check border rounded-3 p-2 ps-5 mb-2">
                                         <input class="form-check-input" type="radio" name="metodo_pago_id" id="metodo{{ $m->id }}"
                                                value="{{ $m->id }}" data-slug="{{ $m->slug }}" data-comprobante="{{ $m->requiere_comprobante ? 1 : 0 }}"
-                                               @checked($loop->first)>
-                                        <label class="form-check-label w-100" for="metodo{{ $m->id }}">{{ $m->nombre }}</label>
+                                            @checked($loop->first && ! $efectivoPendiente)>
+                                        <label class="form-check-label w-100" for="metodo{{ $m->id }}">
+                                            {{ $m->nombre }}
+                                            @if (isset($notasMetodo[$m->slug]))
+                                                <span class="d-block small text-muted">{{ $notasMetodo[$m->slug] }}</span>
+                                            @endif
+                                        </label>
                                     </div>
                                 @endforeach
 
@@ -115,15 +129,25 @@
                                     <input name="comprobante" type="file" class="form-control form-control-sm mb-2" accept="image/jpeg,image/png,image/webp">
                                 </div>
 
-                                <button type="submit" class="btn zf-boton-principal w-100 mt-2" id="btnPagarPedido">Pagar pedido</button>
+                                <button type="submit" class="btn zf-boton-principal w-100 mt-2" id="btnPagarPedido">Confirmar forma de pago</button>
                             </form>
                         @elseif (in_array($pedido->estado->slug, ['pendiente', 'en_armado'], true))
                             <button type="button" class="btn btn-secondary w-100" disabled style="cursor: not-allowed; opacity: .65;">
                                 Pagar pedido
                             </button>
-                            <p class="small text-muted mt-2 mb-0">
+                            <p class="small text-muted mt-2">
                                 El pago se habilitará automáticamente cuando el taller marque tu arreglo como <strong>Listo para entregar</strong>.
                             </p>
+
+                            <p class="small fw-semibold mb-1">Podrás pagar con:</p>
+                            <ul class="list-unstyled small mb-0">
+                                @foreach ($metodos as $m)
+                                    <li class="mb-1">
+                                        <strong>{{ $m->nombre }}</strong>
+                                        @if (isset($notasMetodo[$m->slug])) · <span class="text-muted">{{ $notasMetodo[$m->slug] }}</span> @endif
+                                    </li>
+                                @endforeach
+                            </ul>
                         @elseif ($pago)
                             <hr>
                             <div class="small">
@@ -148,42 +172,50 @@
 @endsection
 
 @push('scripts')
-<script>
-(() => {
-    const form = document.getElementById('formPagarPedido');
-    if (!form) return;
+    <script>
+        (() => {
+            const form = document.getElementById('formPagarPedido');
+            if (!form) return;
 
-    const metodo = () => form.querySelector('[name="metodo_pago_id"]:checked');
-    const actualizar = () => {
-        const m = metodo();
-        document.getElementById('pagoTarjeta').classList.toggle('d-none', m?.dataset.slug !== 'tarjeta');
-        document.getElementById('pagoTransferencia').classList.toggle('d-none', m?.dataset.comprobante !== '1');
-    };
-    form.querySelectorAll('[name="metodo_pago_id"]').forEach((r) => r.addEventListener('change', actualizar));
-    actualizar();
+            const metodo = () => form.querySelector('[name="metodo_pago_id"]:checked');
+            const actualizar = () => {
+                const m = metodo();
+                document.getElementById('pagoTarjeta').classList.toggle('d-none', m?.dataset.slug !== 'tarjeta');
+                document.getElementById('pagoTransferencia').classList.toggle('d-none', m?.dataset.comprobante !== '1');
+                document.getElementById('btnPagarPedido').textContent = m?.dataset.slug === 'efectivo' ? 'Pagaré en efectivo al recibir' : 'Pagar pedido';
+            };
+            form.querySelectorAll('[name="metodo_pago_id"]').forEach((r) => r.addEventListener('change', actualizar));
+            actualizar();
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('btnPagarPedido');
-        const aviso = document.getElementById('pagoAviso');
-        btn.disabled = true;
-        btn.textContent = 'Procesando…';
-        aviso.replaceChildren();
+            // Si ya había escogido efectivo, este botón muestra otra vez las formas de pago
+            document.getElementById('btnCambiarPago')?.addEventListener('click', (e) => {
+                form.classList.remove('d-none');
+                e.currentTarget.classList.add('d-none');
+            });
 
-        try {
-            const envio = new FormData(form);
-            await zafiroFetch.post(form.dataset.url, envio);
-            window.location.reload();
-        } catch (err) {
-            btn.disabled = false;
-            btn.textContent = 'Pagar pedido';
-            const msg = Object.values(err.datos?.errors ?? {})[0]?.[0] ?? err.datos?.message ?? 'No se pudo procesar el pago.';
-            const alerta = document.createElement('div');
-            alerta.className = 'alert alert-danger py-2 small';
-            alerta.textContent = msg;
-            aviso.replaceChildren(alerta);
-        }
-    });
-})();
-</script>
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btnPagarPedido');
+                const aviso = document.getElementById('pagoAviso');
+                const textoOriginal = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Procesando…';
+                aviso.replaceChildren();
+
+                try {
+                    const envio = new FormData(form);
+                    await zafiroFetch.post(form.dataset.url, envio);
+                    window.location.reload();
+                } catch (err) {
+                    btn.disabled = false;
+                    btn.textContent = textoOriginal;
+                    const msg = Object.values(err.datos?.errors ?? {})[0]?.[0] ?? err.datos?.message ?? 'No se pudo procesar el pago.';
+                    const alerta = document.createElement('div');
+                    alerta.className = 'alert alert-danger py-2 small';
+                    alerta.textContent = msg;
+                    aviso.replaceChildren(alerta);
+                }
+            });
+        })();
+    </script>
 @endpush
