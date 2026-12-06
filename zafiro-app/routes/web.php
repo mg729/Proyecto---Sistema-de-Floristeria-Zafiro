@@ -22,6 +22,8 @@ use App\Http\Controllers\InicioController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\Admin\ProveedorController;
 use App\Http\Controllers\Admin\OcasionController;
+use App\Http\Controllers\Admin\TamanoController;
+use App\Http\Controllers\Admin\FormatoArregloController;
 
 // Integrante 3
 use App\Http\Controllers\Admin\CuponController;
@@ -89,6 +91,8 @@ Route::get('/panel', [PanelController::class, 'index'])->name('panel.dashboard')
 // I2 - Catálogos administrables
 Route::middleware(['auth', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/ocasiones', [OcasionController::class, 'pantalla'])->name('ocasiones.index');
+    Route::get('/formatos-arreglo', [FormatoArregloController::class, 'pantalla'])->name('formatos-arreglo.index');
+    Route::get('/tamanos', [TamanoController::class, 'pantalla'])->name('tamanos.index');
 });
 /** ==== Fin Integrante 2 ==== */
 

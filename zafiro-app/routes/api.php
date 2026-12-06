@@ -42,10 +42,12 @@ use App\Http\Controllers\Taller\TableroController;
 use App\Http\Controllers\Admin\ProveedorController;
 use App\Http\Controllers\Admin\OcasionController;
 
+use App\Http\Controllers\Admin\FormatoArregloController;
+use App\Http\Controllers\Admin\TamanoController;
+
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
-
 
 /**
  * ****** Integrante 1 ******
@@ -92,8 +94,6 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.'
     Route::patch('/cai/{cai}/estado', [AutorizacionCaiController::class, 'estado'])->whereNumber('cai')->name('cai.estado');
 });
 /** ==== Fin Integrante 1 ==== */
-
-
 
 /**
  * ****** Integrante 5 ******
@@ -170,7 +170,6 @@ Route::middleware(['auth:sanctum', 'rol:admin,repartidor'])->prefix('repartidor'
         ->name('entregas.confirmacion');
 });
 /** ==== Fin Integrante 5 ==== */
-
 Route::get('/promociones/vigentes', [PromocionController::class, 'vigentes'])->middleware('throttle:60,1');
 Route::get('/creador/catalogo', [CreadorController::class, 'catalogo'])->middleware('throttle:60,1');
 Route::post('/creador/disenos', [CreadorController::class, 'guardar'])
@@ -232,4 +231,18 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('api.adm
     Route::patch('/ocasiones/{ocasion}/estado', [OcasionController::class, 'estado'])
         ->whereNumber('ocasion')
         ->name('ocasiones.estado');
+
+    Route::apiResource('formatos-arreglo', FormatoArregloController::class)
+        ->parameters(['formatos-arreglo' => 'formato'])
+        ->except(['destroy']);
+    Route::patch('/formatos-arreglo/{formato}/estado', [FormatoArregloController::class, 'estado'])
+        ->whereNumber('formato')
+        ->name('formatos-arreglo.estado');
+
+    Route::apiResource('tamanos', TamanoController::class)
+        ->parameters(['tamanos' => 'tamano'])
+        ->except(['destroy']);
+    Route::patch('/tamanos/{tamano}/estado', [TamanoController::class, 'estado'])
+        ->whereNumber('tamano')
+        ->name('tamanos.estado');
 });
