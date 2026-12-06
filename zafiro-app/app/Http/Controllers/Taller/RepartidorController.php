@@ -11,17 +11,22 @@ use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\Tienda;
 use App\Services\AlmacenamientoSeguroService;
+use App\Services\CheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * I5 - Panel del repartidor: entregas a domicilio de pedidos Pagados (por salir),
+ * I5 - Panel del repartidor: entregas a domicilio de pedidos Pagados o con pago en efectivo contra entrega (por salir),
  * En ruta y Entregados. El repartidor ve las suyas y las pagadas que aún no tienen repartidor;
  * el admin ve todas. Se lee con DB::table porque las entregas son tablas del I4 sin modelo todavía.
  */
 class RepartidorController extends Controller
 {
+    // El pedido "p" tiene un pago en efectivo sin cobrar (se cobra al entregar)
+    private const EFECTIVO_PENDIENTE = "EXISTS (SELECT 1 FROM pagos pg JOIN metodos_pago mp ON mp.id = pg.metodo_pago_id
+        WHERE pg.pedido_id = p.id AND pg.estado = 'pendiente' AND mp.slug = 'efectivo')";
+
     // web.php: la pantalla
     public function pantalla(Request $request)
     {
@@ -46,9 +51,14 @@ class RepartidorController extends Controller
             ->leftJoin('empleados as er', 'er.id', '=', 'en.repartidor_id')
             ->leftJoin('users as ur', 'ur.id', '=', 'er.user_id')
             ->where('en.tipo', 'domicilio')
-            ->whereIn('ep.slug', ['pagado', 'en_ruta', 'entregado'])
+            // Salen los pagados y también los listos que se cobran en efectivo al entregar
+            ->where(function ($q) {
+                $q->whereIn('ep.slug', ['pagado', 'en_ruta', 'entregado'])
+                    ->orWhere(fn ($q2) => $q2->where('ep.slug', 'listo_para_entregar')->whereRaw(self::EFECTIVO_PENDIENTE));
+            })
             ->select(
-                'en.*', 'p.codigo', 'p.tienda_id', 'ep.slug as estado',
+                'en.*', 'p.codigo', 'p.tienda_id', 'p.total', 'ep.slug as estado',
+                DB::raw(self::EFECTIVO_PENDIENTE . ' as contra_entrega'),
                 'z.nombre as zona', 't.nombre as turno',
                 'ur.nombre as repartidor_nombre', 'ur.apellido as repartidor_apellido'
             )
@@ -59,7 +69,7 @@ class RepartidorController extends Controller
             $consulta->where(function ($q) use ($miId) {
                 $q->where('en.repartidor_id', $miId)
                     ->orWhere(function ($q2) {
-                        $q2->where('ep.slug', 'pagado')->whereNull('en.repartidor_id');
+                        $q2->whereIn('ep.slug', ['pagado', 'listo_para_entregar'])->whereNull('en.repartidor_id');
                     });
             });
         }
@@ -104,6 +114,7 @@ class RepartidorController extends Controller
             'entregado_en' => $e->fecha_hora_entrega,
             'entregado_texto' => $this->hora($e->fecha_hora_entrega),
             'recibido_por' => $e->recibido_por,
+            'cobrar' => $e->contra_entrega ? $e->total : null,   // monto a cobrar en efectivo al entregar
             'descripcion' => ($arreglos[$e->pedido_id] ?? collect())
                 ->map(fn ($i) => ($i->cantidad > 1 ? "{$i->cantidad} × " : '') . $i->descripcion)
                 ->implode(', '),
@@ -111,7 +122,7 @@ class RepartidorController extends Controller
 
         return response()->json([
             'datos' => [
-                'por_salir' => $tarjetas->where('estado', 'pagado')->values(),
+                'por_salir' => $tarjetas->whereIn('estado', ['pagado', 'listo_para_entregar'])->values(),
                 'en_ruta' => $tarjetas->where('estado', 'en_ruta')->values(),
                 'entregadas' => $tarjetas->where('estado', 'entregado')->sortByDesc('entregado_en')->take(10)->values(),
             ],
@@ -119,16 +130,21 @@ class RepartidorController extends Controller
     }
 
     // api.php · PATCH /api/repartidor/entregas/{entrega}/salida: el repartidor toma el pedido y sale
-    public function salirARuta(Request $request, Entrega $entrega)
+    public function salirARuta(Request $request, Entrega $entrega, CheckoutService $checkout)
     {
         $miId = $request->user()->empleado?->id;
 
-        $error = $this->validarMovimiento($request, $entrega, 'pagado', $miId);
+        // Con efectivo contra entrega sale sin estar pagado: el pago se confirma al entregar
+        $permitidos = $checkout->pagoEfectivoPendiente(Pedido::findOrFail($entrega->pedido_id))
+            ? ['pagado', 'listo_para_entregar']
+            : ['pagado'];
+
+        $error = $this->validarMovimiento($request, $entrega, $permitidos, $miId);
         if ($error) {
             return $error;
         }
 
-        // Con tarjeta el pedido queda pagado antes del armado: no sale hasta que todo esté listo
+        // Defensa: no sale si algún arreglo no está listo
         $faltanArreglos = PedidoItem::where('pedido_id', $entrega->pedido_id)->where('estado_preparacion', '<>', 'listo')->exists();
         if ($faltanArreglos) {
             return response()->json(['mensaje' => 'Los arreglos de este pedido todavía no están listos.'], 409);
@@ -143,11 +159,11 @@ class RepartidorController extends Controller
     }
 
     // api.php · POST /api/repartidor/entregas/{entrega}/confirmacion: entregado, con foto de evidencia
-    public function confirmarEntrega(ConfirmarEntregaRequest $request, Entrega $entrega, AlmacenamientoSeguroService $almacenamiento)
+    public function confirmarEntrega(ConfirmarEntregaRequest $request, Entrega $entrega, AlmacenamientoSeguroService $almacenamiento, CheckoutService $checkout)
     {
         $miId = $request->user()->empleado?->id;
 
-        $error = $this->validarMovimiento($request, $entrega, 'en_ruta', $miId);
+        $error = $this->validarMovimiento($request, $entrega, ['en_ruta'], $miId);
         if ($error) {
             return $error;
         }
@@ -155,21 +171,29 @@ class RepartidorController extends Controller
         // La foto pasa por los 4 candados antes de guardar nada
         $foto = $almacenamiento->guardarImagen($request->file('foto_evidencia'), 'entregas', 'foto_evidencia');
 
-        DB::transaction(function () use ($entrega, $request, $foto) {
-            $entrega->update([
-                'fecha_hora_entrega' => now(),
-                'recibido_por' => $request->validated('recibido_por'),
-                'observaciones' => $request->validated('observaciones'),
-                'foto_evidencia' => $foto,
-            ]);
-            $this->cambiarEstado($entrega->pedido_id, 'entregado', $request->user()->id, 'Entregado a ' . $request->validated('recibido_por') . '.');
-        });
+        try {
+            DB::transaction(function () use ($entrega, $request, $foto, $checkout) {
+                // Si se cobra en efectivo: I4 aprueba el pago, pasa a Pagado y factura (antes de Entregado)
+                $checkout->confirmarPagoEfectivo(Pedido::whereKey($entrega->pedido_id)->lockForUpdate()->firstOrFail(), $request->user());
+
+                $entrega->update([
+                    'fecha_hora_entrega' => now(),
+                    'recibido_por' => $request->validated('recibido_por'),
+                    'observaciones' => $request->validated('observaciones'),
+                    'foto_evidencia' => $foto,
+                ]);
+                $this->cambiarEstado($entrega->pedido_id, 'entregado', $request->user()->id, 'Entregado a ' . $request->validated('recibido_por') . '.');
+            });
+        } catch (\Throwable $e) {
+            $almacenamiento->eliminar($foto);   // si algo falla (ej. la factura), no queda una foto huérfana
+            throw $e;
+        }
 
         return response()->json(['mensaje' => 'Entrega confirmada.']);
     }
 
-    // Reglas comunes: solo el repartidor, entrega a domicilio, en el estado esperado y suya (o sin repartidor)
-    private function validarMovimiento(Request $request, Entrega $entrega, string $estadoEsperado, ?int $miId)
+    // Reglas comunes: solo el repartidor, entrega a domicilio, en un estado permitido y suya (o sin repartidor)
+    private function validarMovimiento(Request $request, Entrega $entrega, array $estadosPermitidos, ?int $miId)
     {
         if ($request->user()->rolSlug() !== 'repartidor') {
             return response()->json(['mensaje' => 'Solo el repartidor puede mover sus entregas.'], 403);
@@ -184,7 +208,7 @@ class RepartidorController extends Controller
             ->where('p.id', $entrega->pedido_id)
             ->value('ep.slug');
 
-        if ($entrega->tipo !== 'domicilio' || $estado !== $estadoEsperado) {
+        if ($entrega->tipo !== 'domicilio' || ! in_array($estado, $estadosPermitidos, true)) {
             return response()->json(['mensaje' => 'La entrega no está en el estado correcto para esta acción.'], 409);
         }
 

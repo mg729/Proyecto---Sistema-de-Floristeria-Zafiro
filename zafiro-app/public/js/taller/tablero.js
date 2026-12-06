@@ -57,6 +57,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } else if (t.estado === 'en_armado') {
             lista.push(`<button type="button" class="btn btn-sm btn-primary" data-accion="listo" data-id="${t.item_id}">Marcar Listo</button>`);
+        } else if (t.estado === 'listo' && esAdmin && t.entregar_tienda) {
+            lista.push(`<button type="button" class="btn btn-sm btn-primary" data-accion="tienda" data-id="${t.pedido_id}">Entregar en tienda</button>`);
         }
 
         if (t.item_id) {
@@ -111,6 +113,22 @@ document.addEventListener('DOMContentLoaded', () => {
         modalReceta.show();
     }
 
+    // Retiro en tienda: si se paga en efectivo, el sistema cobra y factura en este paso
+    async function entregarEnTienda(pedidoId) {
+        const recibidoPor = prompt('¿Quién retiró el pedido? (nombre completo)');
+        if (!recibidoPor?.trim()) {
+            return;
+        }
+
+        const respuesta = await Zafiro.enviarJson(
+            direccion(tablero.dataset.entregaTienda, pedidoId),
+            'PATCH',
+            { recibido_por: recibidoPor.trim() }
+        );
+        Zafiro.mostrarAlerta(respuesta.mensaje);
+        cargar();
+    }
+
     async function moverArreglo(id, estado) {
         const texto = estado === 'en_armado'
             ? '¿Empezar el armado? Se descontarán los insumos del inventario.'
@@ -138,6 +156,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 await verReceta(id);
             } else if (accion === 'florista') {
                 abrirFlorista(id);
+            } else if (accion === 'tienda') {
+                await entregarEnTienda(id);
             } else {
                 await moverArreglo(id, accion);
             }
