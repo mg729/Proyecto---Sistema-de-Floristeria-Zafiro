@@ -22,6 +22,10 @@ use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\Admin\ProveedorController;
+use App\Http\Controllers\Admin\OcasionController;
+use App\Http\Controllers\Admin\TamanoController;
+use App\Http\Controllers\Admin\FormatoArregloController;
+use App\Http\Controllers\Admin\ArregloController;
 
 // Integrante 3
 use App\Http\Controllers\Admin\CuponController;
@@ -54,9 +58,9 @@ Route::prefix('admin')->name('admin.')
         Route::get('/categorias-insumo', [CategoriaInsumoController::class, 'pantalla'])->name('categorias-insumo.index');
         Route::get('/insumos', [InsumoController::class, 'pantalla'])->name('insumos.index');
         Route::get('/inventario', [InventarioController::class, 'pantalla'])->name('inventario.index');
-        Route::get('/proveedores', [ProveedorController::class, 'pantalla'])->name('proveedores.index'); //I2: lo agrego aqui para aprovechar el grupo
-    Route::get('/compras', [CompraInsumoController::class, 'pantalla'])->name('compras.index');
-    Route::get('/kardex', [KardexController::class, 'pantalla'])->name('kardex.index');
+        Route::get('/proveedores', [ProveedorController::class, 'pantalla'])->name('proveedores.index'); // I2: lo agrego aqui para aprovechar el grupo
+        Route::get('/compras', [CompraInsumoController::class, 'pantalla'])->name('compras.index');
+        Route::get('/kardex', [KardexController::class, 'pantalla'])->name('kardex.index');
     });
 
 // I5 - Pantalla 5.2: tablero del taller
@@ -69,7 +73,6 @@ Route::get('/repartidor', [RepartidorController::class, 'pantalla'])
     ->middleware(['auth', 'rol:admin,repartidor'])
     ->name('repartidor.panel');
 /** ==== Fin Integrante 5 ==== */
-
 
 /**
  * ****** Integrante 2 ******
@@ -85,8 +88,15 @@ Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalogo');
 
 // I2 - Panel del administrador
 Route::get('/panel', [PanelController::class, 'index'])->name('panel.dashboard');
-/** ==== Fin Integrante 2 ==== */
 
+// I2 - Catálogos administrables
+Route::middleware(['auth', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/ocasiones', [OcasionController::class, 'pantalla'])->name('ocasiones.index');
+    Route::get('/formatos-arreglo', [FormatoArregloController::class, 'pantalla'])->name('formatos-arreglo.index');
+    Route::get('/tamanos', [TamanoController::class, 'pantalla'])->name('tamanos.index');
+    Route::get('/arreglos', [ArregloController::class, 'pantalla'])->name('arreglos.index');
+});
+/** ==== Fin Integrante 2 ==== */
 
 /**
  * ****** Integrante 1 ******
@@ -125,7 +135,6 @@ Route::get('/admin/facturas', [FacturaController::class, 'vista'])->middleware([
 Route::get('/admin/configuracion-fiscal', [ConfiguracionFiscalController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('admin.configuracion-fiscal');
 /** ==== Fin Integrante 1 ==== */
 
-
 /**
  * ****** Integrante 3 ******
  *
@@ -163,7 +172,6 @@ Route::view('/creador', 'creador.index')->name('creador');
 // Si el cliente no ha iniciado sesión, el login lo devuelve al creador (redirect()->intended)
 Route::redirect('/creador/entrar', '/creador')->middleware('auth')->name('creador.entrar');
 /** ==== Fin Integrante 3 ==== */
-
 
 /**
  * ****** Integrante 4 ******

@@ -41,12 +41,15 @@ use App\Http\Controllers\Taller\TableroController;
 
 // Integrante 2
 use App\Http\Controllers\Admin\ProveedorController;
+use App\Http\Controllers\Admin\OcasionController;
+use App\Http\Controllers\Admin\FormatoArregloController;
+use App\Http\Controllers\Admin\TamanoController;
+use App\Http\Controllers\Admin\ArregloController;
 
 
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
-
 
 /**
  * ****** Integrante 1 ******
@@ -93,8 +96,6 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.'
     Route::patch('/cai/{cai}/estado', [AutorizacionCaiController::class, 'estado'])->whereNumber('cai')->name('cai.estado');
 });
 /** ==== Fin Integrante 1 ==== */
-
-
 
 /**
  * ****** Integrante 5 ******
@@ -236,4 +237,32 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('api.adm
     Route::patch('/proveedores/{proveedor}/estado', [ProveedorController::class, 'estado'])
         ->whereNumber('proveedor')
         ->name('proveedores.estado');
+
+    Route::apiResource('ocasiones', OcasionController::class)
+        ->parameters(['ocasiones' => 'ocasion'])
+        ->except(['destroy']);
+    Route::patch('/ocasiones/{ocasion}/estado', [OcasionController::class, 'estado'])
+        ->whereNumber('ocasion')
+        ->name('ocasiones.estado');
+
+    Route::apiResource('formatos-arreglo', FormatoArregloController::class)
+        ->parameters(['formatos-arreglo' => 'formato'])
+        ->except(['destroy']);
+    Route::patch('/formatos-arreglo/{formato}/estado', [FormatoArregloController::class, 'estado'])
+        ->whereNumber('formato')
+        ->name('formatos-arreglo.estado');
+
+    Route::apiResource('tamanos', TamanoController::class)
+        ->parameters(['tamanos' => 'tamano'])
+        ->except(['destroy']);
+    Route::patch('/tamanos/{tamano}/estado', [TamanoController::class, 'estado'])
+        ->whereNumber('tamano')
+        ->name('tamanos.estado');
+
+    Route::apiResource('arreglos', ArregloController::class)
+        ->parameters(['arreglos' => 'arreglo'])
+        ->except(['destroy']);
+    Route::patch('/arreglos/{arreglo}/estado', [ArregloController::class, 'estado'])
+        ->whereNumber('arreglo')
+        ->name('arreglos.estado');
 });
