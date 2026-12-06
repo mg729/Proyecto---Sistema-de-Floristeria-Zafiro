@@ -76,37 +76,41 @@ class ArregloSeeder extends Seeder
 
     private function sembrarImagenes(Arreglo $arreglo, array $imagenes, string $dirImagenes): void
     {
-        $destinoDir = storage_path('arreglos');
+        $destinoDir = public_path('arreglos');
         File::ensureDirectoryExists($destinoDir);
 
         $imagenesAnteriores = $arreglo->imagenes()->pluck('ruta')->all();
+        $rutasNuevas = [];
 
         foreach ($imagenes as $orden => $nombreArchivo) {
-            $origen = $dirImagenes . DIRECTORY_SEPARATOR . $nombreArchivo;
+            $origen = $dirImagenes.DIRECTORY_SEPARATOR.$nombreArchivo;
             if (! File::exists($origen)) {
                 continue;
             }
 
             $ext = strtolower(pathinfo($nombreArchivo, PATHINFO_EXTENSION)) ?: 'jpg';
-            $nombreDestino = Str::slug($arreglo->nombre) . '-' . ($orden + 1) . '.' . $ext;
-            $ruta = 'arreglos/' . $nombreDestino;
-            File::copy($origen, $destinoDir . DIRECTORY_SEPARATOR . $nombreDestino);
+            $nombreDestino = Str::slug($arreglo->nombre).'-'.($orden + 1).'.'.$ext;
+            $ruta = 'arreglos/'.$nombreDestino;
+            File::copy($origen, $destinoDir.DIRECTORY_SEPARATOR.$nombreDestino);
+            $rutasNuevas[] = $ruta;
 
             $arreglo->imagenes()->updateOrCreate(
                 ['arreglo_id' => $arreglo->id, 'orden' => $orden + 1],
                 [
                     'ruta' => $ruta,
-                    'texto_alternativo' => Str::limit($arreglo->nombre . ' - vista ' . ($orden + 1), 150, ''),
+                    'texto_alternativo' => Str::limit($arreglo->nombre.' - vista '.($orden + 1), 150, ''),
                 ]
             );
         }
 
-        $rutasNuevas = $arreglo->imagenes()->pluck('ruta')->all();
         $arreglo->imagenes()->whereNotIn('ruta', $rutasNuevas)->delete();
 
         foreach (array_diff($imagenesAnteriores, $rutasNuevas) as $rutaVieja) {
-            if (Str::startsWith($rutaVieja, 'arreglos/')) {
-                $archivoViejo = storage_path($rutaVieja);
+            if (! Str::startsWith($rutaVieja, 'arreglos/')) {
+                continue;
+            }
+
+            foreach ([public_path($rutaVieja), storage_path($rutaVieja)] as $archivoViejo) {
                 if (File::exists($archivoViejo)) {
                     File::delete($archivoViejo);
                 }

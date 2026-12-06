@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Arreglo;
 use App\Models\Empresa;
 use App\Models\Ocasion;
+use App\Models\Promocion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -35,7 +36,12 @@ class InicioController extends Controller
         $categoriasInicio = $this->categoriasPorOcasiones();
         $empresa = Empresa::where('activo', true)->first();
 
-        return view('pages.inicio', compact('arreglos', 'ocasiones', 'categoriasInicio', 'empresa'));
+        $promociones = Promocion::vigentes()
+            ->with(['tienda:id,codigo,nombre', 'ocasion:id,nombre', 'arreglos:id,nombre'])
+            ->orderBy('fecha_fin')
+            ->get();
+
+        return view('pages.inicio', compact('arreglos', 'ocasiones', 'categoriasInicio', 'empresa', 'promociones'));
     }
 
     public function categorias(Request $request): JsonResponse
@@ -65,7 +71,7 @@ class InicioController extends Controller
                     'titulo' => $ocasion->nombre,
                     'descripcion' => $ocasion->descripcion ?: 'Arreglos pensados para esta ocasión especial.',
                     'imagen' => $imagen ? asset($imagen->ruta) : null,
-                    'url' => route('catalogo'),
+                    'url' => route('catalogo', ['ocasion' => $ocasion->slug]),
                 ];
             })
             ->values()
@@ -94,7 +100,7 @@ class InicioController extends Controller
                     'titulo' => $arreglo->nombre,
                     'descripcion' => $detalle,
                     'imagen' => $imagen ? asset($imagen->ruta) : null,
-                    'url' => route('catalogo'),
+                    'url' => route('catalogo', ['ocasion' => $ocasion->slug]),
                 ];
             })
             ->values()

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 // Integrante 1
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\AutorizacionCaiController;
+use App\Http\Controllers\Admin\ClienteController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Admin\EmpresaController;
 use App\Http\Controllers\Admin\PuntoEmisionController;
@@ -26,7 +27,20 @@ use App\Http\Controllers\FacturaController;
 use App\Http\Controllers\Admin\PromocionController;
 use App\Http\Controllers\Cuenta\FechaEspecialController;
 use App\Http\Controllers\CreadorController;
-use App\Http\Controllers\Admin\InventarioController; //Agregado por I5
+
+// Integrante 5
+use App\Http\Controllers\Admin\CategoriaInsumoController;
+use App\Http\Controllers\Admin\CompraInsumoController;
+use App\Http\Controllers\Admin\InsumoController;
+use App\Http\Controllers\Admin\InventarioController;
+use App\Http\Controllers\Admin\KardexController;
+use App\Http\Controllers\Admin\UnidadMedidaController;
+use App\Http\Controllers\Taller\RepartidorController;
+use App\Http\Controllers\Taller\TableroController;
+
+// Integrante 2
+use App\Http\Controllers\Admin\ProveedorController;
+
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -43,6 +57,12 @@ Route::get('/correo-disponible', [AuthController::class, 'correoDisponible'])->m
 Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::apiResource('empleados', EmpleadoController::class)->except('destroy');
     Route::patch('/empleados/{empleado}/estado', [EmpleadoController::class, 'estado'])->whereNumber('empleado')->name('empleados.estado');
+});
+
+// I1 - Clientes: lista, clientes frecuentes y acceso (solo administrador)
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::apiResource('clientes', ClienteController::class)->only('index');
+    Route::patch('/clientes/{cliente}/estado', [ClienteController::class, 'estado'])->whereNumber('cliente')->name('clientes.estado');
 });
 
 Route::middleware(['auth:sanctum', 'cliente'])->prefix('cuenta')->name('cuenta.')->group(function () {
@@ -75,13 +95,87 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('admin.'
 
 
 
-//  I5 - Inventario
-Route::prefix('inventario')->middleware(['auth:sanctum', 'rol:admin'])->group(function () {
-    Route::get('/alertas', [InventarioController::class, 'alertas']);
+/**
+ * ****** Integrante 5 ******
+ *
+ * Datos JSON para Fetch.
+ */
+// I5 - Unidades, categorías, insumos e inventario (solo administrador)
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('api.admin.')->group(function () {
+    // ->parameters(...) evita que Laravel arme el singular en inglés ({unidade})
+    Route::apiResource('unidades', UnidadMedidaController::class)
+        ->parameters(['unidades' => 'unidad'])
+        ->except(['show']);
+
+    Route::apiResource('categorias-insumo', CategoriaInsumoController::class)
+        ->parameters(['categorias-insumo' => 'categoria'])
+        ->except(['show']);
+
+    Route::apiResource('insumos', InsumoController::class)
+        ->parameters(['insumos' => 'insumo'])
+        ->except(['show']);
+
+    Route::get('/inventario', [InventarioController::class, 'index'])->name('inventario.index');
+    Route::patch('/inventario/{inventario}', [InventarioController::class, 'update'])
+        ->whereNumber('inventario')
+        ->name('inventario.update');
+
+    // Lote vencido → merma (descuenta el lote y deja el movimiento en el kardex)
+    Route::post('/inventario/lotes/{lote}/merma', [InventarioController::class, 'mermaVencido'])
+        ->whereNumber('lote')
+        ->name('inventario.lotes.merma');
+
+    // Compras: registrar en borrador, luego recibir (crea lotes) o anular
+    Route::get('/compras', [CompraInsumoController::class, 'index'])->name('compras.index');
+    Route::post('/compras', [CompraInsumoController::class, 'store'])->name('compras.store');
+    Route::patch('/compras/{compra}/estado', [CompraInsumoController::class, 'cambiarEstado'])
+        ->whereNumber('compra')
+        ->name('compras.estado');
+
+    // Kardex (solo lectura)
+    Route::get('/kardex', [KardexController::class, 'index'])->name('kardex.index');
 });
+
+// I5 - Alertas de inventario (las consume el dashboard del I2; la dirección no cambia)
+Route::get('/inventario/alertas', [InventarioController::class, 'alertas'])
+    ->middleware(['auth:sanctum', 'rol:admin'])
+    ->name('api.inventario.alertas');
+
+// I5 - Tablero del taller
+Route::middleware(['auth:sanctum', 'rol:admin,florista'])->prefix('taller')->name('api.taller.')->group(function () {
+    Route::get('/tablero', [TableroController::class, 'index'])->name('tablero');
+    Route::get('/arreglos/{item}/receta', [TableroController::class, 'receta'])
+        ->whereNumber('item')
+        ->name('arreglos.receta');
+
+    // Acciones del Kanban: asignar florista (solo admin) y mover pendiente → en_armado → listo
+    Route::patch('/arreglos/{item}/florista', [TableroController::class, 'asignarFlorista'])
+        ->whereNumber('item')
+        ->name('arreglos.florista');
+    Route::patch('/arreglos/{item}/estado', [TableroController::class, 'cambiarEstado'])
+        ->whereNumber('item')
+        ->name('arreglos.estado');
+});
+
+// I5 - Entregas del repartidor
+Route::middleware(['auth:sanctum', 'rol:admin,repartidor'])->prefix('repartidor')->name('api.repartidor.')->group(function () {
+    Route::get('/entregas', [RepartidorController::class, 'index'])->name('entregas');
+
+    // Acciones del repartidor: salir a ruta y confirmar con foto (POST porque lleva archivo)
+    Route::patch('/entregas/{entrega}/salida', [RepartidorController::class, 'salirARuta'])
+        ->whereNumber('entrega')
+        ->name('entregas.salida');
+    Route::post('/entregas/{entrega}/confirmacion', [RepartidorController::class, 'confirmarEntrega'])
+        ->whereNumber('entrega')
+        ->name('entregas.confirmacion');
+});
+/** ==== Fin Integrante 5 ==== */
 
 Route::get('/promociones/vigentes', [PromocionController::class, 'vigentes'])->middleware('throttle:60,1');
 Route::get('/creador/catalogo', [CreadorController::class, 'catalogo'])->middleware('throttle:60,1');
+Route::post('/creador/disenos', [CreadorController::class, 'guardar'])
+    ->middleware(['auth:sanctum', 'cliente', 'throttle:20,1'])
+    ->name('api.creador.disenos.store');
 
 Route::middleware(['auth:sanctum', 'cliente'])->group(function () {
     Route::get('/fechas-especiales/proximas', [FechaEspecialController::class, 'proximas']);
@@ -118,3 +212,13 @@ Route::middleware(['auth:sanctum', 'cliente'])->name('api.')->group(function () 
     Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 });
 // ==== Fin Integrante 4 ====
+
+// **** INTEGRANTE 2 ****
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('api.admin.')->group(function () {
+    Route::apiResource('proveedores', ProveedorController::class)
+        ->parameters(['proveedores' => 'proveedor'])
+        ->except(['destroy']);
+    Route::patch('/proveedores/{proveedor}/estado', [ProveedorController::class, 'estado'])
+        ->whereNumber('proveedor')
+        ->name('proveedores.estado');
+});

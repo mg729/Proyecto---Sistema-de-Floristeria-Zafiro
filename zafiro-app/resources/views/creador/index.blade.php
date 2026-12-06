@@ -1,14 +1,38 @@
-@extends('taller.layout-temporal')
+@extends('layouts.publico')
 
-@section('titulo', 'Crea tu arreglo')
+@section('title', 'Crea tu arreglo · Floristería Zafiro')
 
-@section('contenido')
+@section('content')
 <style>
+    :root { --zf-verde: var(--zf-musgo); --zf-fondo: var(--zf-hueso); }
+    .zf-chip { display: inline-block; background: var(--zf-gris-rosado); color: var(--zf-verde); border-radius: 10px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+    .cr-pagina .card { border: 0; border-radius: 12px; }
+    .cr-pagina .btn, #crModal .btn { border-radius: 26px; font-weight: 700; }
+    .cr-pagina .btn-primary, #crModal .btn-primary {
+        --bs-btn-color: var(--zf-fondo); --bs-btn-bg: var(--zf-verde); --bs-btn-border-color: var(--zf-verde);
+        --bs-btn-hover-color: var(--zf-fondo); --bs-btn-hover-bg: #2B4625; --bs-btn-hover-border-color: #2B4625;
+        --bs-btn-active-bg: #2B4625; --bs-btn-active-border-color: #2B4625;
+        --bs-btn-disabled-bg: var(--zf-verde); --bs-btn-disabled-border-color: var(--zf-verde);
+    }
+    .cr-pagina .btn-outline-primary, #crModal .btn-outline-primary {
+        --bs-btn-color: var(--zf-verde); --bs-btn-border-color: var(--zf-verde);
+        --bs-btn-hover-color: var(--zf-fondo); --bs-btn-hover-bg: var(--zf-verde); --bs-btn-hover-border-color: var(--zf-verde);
+        --bs-btn-active-bg: var(--zf-verde); --bs-btn-active-border-color: var(--zf-verde);
+        --bs-btn-disabled-color: var(--zf-verde); --bs-btn-disabled-border-color: var(--zf-verde);
+        border-width: 2px;
+    }
+    .cr-pagina .btn-suave, #crModal .btn-suave {
+        --bs-btn-color: var(--zf-verde); --bs-btn-border-color: var(--zf-rosa-suave);
+        --bs-btn-hover-color: var(--zf-verde); --bs-btn-hover-bg: var(--zf-rosa-suave); --bs-btn-hover-border-color: var(--zf-rosa-suave);
+        --bs-btn-active-bg: var(--zf-rosa-suave); --bs-btn-active-border-color: var(--zf-rosa-suave);
+        border-width: 2px; background: transparent;
+    }
+    .zf-jardin { display: none !important; }
     .cr-app {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
         gap: 16px;
-        height: calc(100vh - 150px);
+        height: calc(100vh - 130px);
         min-height: 600px;
     }
 
@@ -115,7 +139,22 @@
     .cr-lineas li span:last-child { white-space: nowrap; }
     .cr-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
     .cr-total span { font-weight: 700; }
-    .cr-total strong { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 600; }
+    .cr-total strong { font-family: var(--zf-fuente-titulos); font-size: 30px; font-weight: 600; }
+    .cr-botones { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+    .cr-guardar {
+        margin-top: 16px; padding: 14px; border-radius: 12px;
+        border: 2px solid var(--zf-rosa-suave); background: var(--zf-blanco);
+        scroll-margin-top: 12px; transition: border-color .2s, box-shadow .2s;
+    }
+    .cr-guardar.cr-resaltar { border-color: var(--zf-rosa-antiguo); box-shadow: 0 0 0 4px rgba(196, 69, 90, .12); }
+    .cr-guardar-sesion, .cr-guardar-estado { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+    .cr-guardar-sesion[hidden], .cr-guardar-estado[hidden] { display: none; }
+    .cr-guardar-sesion { background: var(--zf-gris-rosado); }
+    .cr-guardar-estado.cr-ok { background: #DCEBD7; }
+    .cr-guardar-estado.cr-error { background: #F8D7DB; color: #8E2236; }
+    .cr-guardar-estado .bi, .cr-guardar-sesion .bi { font-size: 18px; line-height: 1.2; }
+    #crModal .modal-footer { flex-wrap: wrap; gap: 6px; }
+    #crModal .modal-footer > * { margin: 0; }
     .cr-modal-foto {
         position: relative; aspect-ratio: 4 / 3; margin-bottom: 12px; border-radius: 12px; overflow: hidden;
         background: radial-gradient(110% 85% at 50% 32%, #b9c7b3 0%, #7d9478 100%);
@@ -211,7 +250,8 @@
     }
 </style>
 
-<div class="cr-app">
+<div class="container-fluid px-3 px-lg-5 py-4 cr-pagina">
+  <div class="cr-app">
     <section class="cr-escena" id="crEscena" aria-label="Vista 3D del arreglo">
         <canvas id="crCanvas" role="img" aria-label="Modelo 3D del arreglo. Arrastra para girarlo, usa la rueda para acercarte y toca la tarjeta para escribir en ella."></canvas>
 
@@ -238,7 +278,11 @@
         </div>
     </section>
 
-    <aside class="card cr-panel" aria-label="Tu diseño">
+    <aside class="card cr-panel" aria-label="Tu diseño"
+        data-cliente="{{ auth()->user()?->esCliente() ? '1' : '0' }}"
+        data-sesion="{{ auth()->check() ? '1' : '0' }}"
+        data-login="{{ route('creador.entrar') }}"
+        data-carrito-pagina="{{ Route::has('carrito') ? route('carrito') : '' }}">
         <div class="cr-panel-scroll">
             <header>
                 <h1 class="mb-1">Crea tu arreglo</h1>
@@ -324,11 +368,17 @@
                 <ul class="cr-lineas" id="crLineas"></ul>
             </details>
             <div class="cr-total"><span>Total</span><strong id="crTotal" aria-live="polite">L 0.00</strong></div>
-            <button type="button" class="btn btn-primary w-100" id="crResumen">
-                <i class="bi bi-check2"></i> Ver resumen
-            </button>
+            <div class="cr-botones">
+                <button type="button" class="btn btn-suave" id="crResumen">
+                    <i class="bi bi-receipt"></i> Resumen
+                </button>
+                <button type="button" class="btn btn-primary" id="crAlCarrito">
+                    <i class="bi bi-bag-plus"></i> Añadir al carrito
+                </button>
+            </div>
         </footer>
     </aside>
+</div>
 </div>
 
 <div class="modal fade" id="crModal" tabindex="-1" aria-labelledby="crModalTitulo" aria-hidden="true">
@@ -344,13 +394,37 @@
                 <p class="small mb-2" id="crModalMeta"></p>
                 <ul class="cr-lineas" id="crModalLineas"></ul>
                 <div class="cr-total mt-3"><span>Total</span><strong id="crModalTotal"></strong></div>
-                <p class="small mt-2 mb-0">El total no incluye envío ni ISV. Guardar el diseño y pedirlo llega en el siguiente avance.</p>
+                <p class="small mt-2 mb-0">El total no incluye envío ni ISV; se calculan al pagar.</p>
+
+                <section class="cr-guardar" id="crGuardar" aria-labelledby="crGuardarTitulo">
+                    <h3 class="fs-6 mb-1" id="crGuardarTitulo">Guardar y añadir al carrito</h3>
+                    <p class="small mb-2">Tu diseño queda guardado con su foto, sus flores y su tarjeta para que la florista lo arme tal cual.</p>
+                    <div id="crGuardarCampos">
+                        <label class="form-label" for="crNombreDiseno">Nombre de tu diseño</label>
+                        <input type="text" class="form-control" id="crNombreDiseno" maxlength="100" placeholder="Mi arreglo" autocomplete="off">
+                        <div id="crTiendaCampo" class="mt-2">
+                            <label class="form-label" for="crTienda">Sucursal que lo prepara</label>
+                            <select class="form-select" id="crTienda"></select>
+                        </div>
+                    </div>
+                    <div class="cr-guardar-sesion" id="crGuardarSesion" hidden>
+                        <i class="bi bi-person-lock"></i>
+                        <span id="crGuardarSesionTexto">Inicia sesión con tu cuenta de cliente para guardar tu diseño y añadirlo al carrito. Tu diseño no se pierde.</span>
+                    </div>
+                    <div class="cr-guardar-estado" id="crGuardarEstado" role="status" aria-live="polite" hidden></div>
+                </section>
             </div>
             <div class="modal-footer">
                 <a class="btn btn-outline-primary disabled" id="crDescargar" href="#" download aria-disabled="true">
                     <i class="bi bi-download"></i> Descargar foto (PNG)
                 </a>
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Seguir diseñando</button>
+                <button type="button" class="btn btn-suave" data-bs-dismiss="modal">Seguir diseñando</button>
+                <a class="btn btn-primary" id="crIniciarSesion" href="#" hidden><i class="bi bi-box-arrow-in-right"></i> Iniciar sesión</a>
+                <a class="btn btn-outline-primary" id="crVerCarrito" href="#" hidden><i class="bi bi-bag"></i> Ver carrito</a>
+                <button type="button" class="btn btn-primary" id="crConfirmarCarrito">
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true" hidden></span>
+                    <i class="bi bi-bag-plus"></i> <span>Añadir al carrito</span>
+                </button>
             </div>
         </div>
     </div>

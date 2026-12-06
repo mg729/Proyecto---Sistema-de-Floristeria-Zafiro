@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 // Integrante 1
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\ClienteController;
 use App\Http\Controllers\Admin\ConfiguracionFiscalController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Cuenta\HistorialPedidoController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\FacturaController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\Admin\ProveedorController;
 
 // Integrante 3
 use App\Http\Controllers\Admin\CuponController;
@@ -29,50 +31,42 @@ use App\Http\Controllers\Cuenta\FechaEspecialController;
 
 // Integrante 5
 use App\Http\Controllers\Admin\CategoriaInsumoController;
+use App\Http\Controllers\Admin\CompraInsumoController;
 use App\Http\Controllers\Admin\InsumoController;
 use App\Http\Controllers\Admin\InventarioController;
+use App\Http\Controllers\Admin\KardexController;
 use App\Http\Controllers\Admin\UnidadMedidaController;
+use App\Http\Controllers\Taller\RepartidorController;
+use App\Http\Controllers\Taller\TableroController;
 
 
 /**
  * ****** Integrante 5 ******
  *
- * Nota: No existe aùn InventarioController
- *
+ * Pantallas del taller e inventario (solo vistas; los datos van en api.php).
  */
-// I5 - Inventario (administracion)
+// I5 - Inventario (administración)
 Route::prefix('admin')->name('admin.')
     ->middleware(['auth', 'rol:admin'])
     ->group(function () {
-        Route::resource('unidades', UnidadMedidaController::class)
-            ->parameters(['unidades' => 'unidad'])
-            ->except(['create', 'show', 'edit']);
-
-        Route::resource('categorias-insumo', CategoriaInsumoController::class)
-            ->parameters(['categorias-insumo' => 'categoria'])
-            ->except(['create', 'show', 'edit']);
-
-        Route::resource('insumos', InsumoController::class)
-            ->parameters(['insumos' => 'insumo'])
-            ->except(['create', 'show', 'edit']);
-
-        Route::get('/inventario', [InventarioController::class, 'index'])->name('inventario.index');
-        Route::patch('/inventario/{inventario}', [InventarioController::class, 'update'])->name('inventario.update');
+        Route::get('/unidades', [UnidadMedidaController::class, 'pantalla'])->name('unidades.index');
+        Route::get('/categorias-insumo', [CategoriaInsumoController::class, 'pantalla'])->name('categorias-insumo.index');
+        Route::get('/insumos', [InsumoController::class, 'pantalla'])->name('insumos.index');
+        Route::get('/inventario', [InventarioController::class, 'pantalla'])->name('inventario.index');
+        Route::get('/proveedores', [ProveedorController::class, 'pantalla'])->name('proveedores.index'); //I2: lo agrego aqui para aprovechar el grupo
+    Route::get('/compras', [CompraInsumoController::class, 'pantalla'])->name('compras.index');
+    Route::get('/kardex', [KardexController::class, 'pantalla'])->name('kardex.index');
     });
 
-// I5 - Taller
-Route::prefix('taller')->name('taller.')
+// I5 - Pantalla 5.2: tablero del taller
+Route::get('/taller/tablero', [TableroController::class, 'pantalla'])
     ->middleware(['auth', 'rol:admin,florista'])
-    ->group(function () {
-        Route::view('/tablero', 'taller.tablero.index')->name('tablero');
-    });
+    ->name('taller.tablero');
 
-// I5 - Repartidor
-Route::prefix('repartidor')->name('repartidor.')
+// I5 - Panel del repartidor
+Route::get('/repartidor', [RepartidorController::class, 'pantalla'])
     ->middleware(['auth', 'rol:admin,repartidor'])
-    ->group(function () {
-        Route::view('/', 'taller.repartidor.index')->name('panel');
-    });
+    ->name('repartidor.panel');
 /** ==== Fin Integrante 5 ==== */
 
 
@@ -110,6 +104,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 
 // I1 - Pantalla 1.3: empleados (solo administrador)
 Route::get('/admin/empleados', [EmpleadoController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('admin.empleados');
+
+// I1 - Clientes: lista, clientes frecuentes y acceso (solo administrador)
+Route::get('/admin/clientes', [ClienteController::class, 'vista'])->middleware(['auth', 'rol:admin'])->name('admin.clientes');
 
 // I1 - Pantalla 1.2: perfil del cliente
 Route::get('/cuenta/perfil', [PerfilController::class, 'show'])->middleware(['auth', 'cliente'])->name('cuenta.perfil');
@@ -162,6 +159,8 @@ Route::prefix('cuenta')
 
 // I3 - Creador 3D
 Route::view('/creador', 'creador.index')->name('creador');
+// Si el cliente no ha iniciado sesión, el login lo devuelve al creador (redirect()->intended)
+Route::redirect('/creador/entrar', '/creador')->middleware('auth')->name('creador.entrar');
 /** ==== Fin Integrante 3 ==== */
 
 

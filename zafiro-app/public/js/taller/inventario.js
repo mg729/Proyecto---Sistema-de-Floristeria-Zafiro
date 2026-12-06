@@ -1,12 +1,15 @@
 /**
  * I5 - Inventario por sucursal: 
- * existencia con semáforo, lotes por vencer y edición del min
+ * existencia con semáforo, buscador, lotes por vencer, lotes vencidos a merma y edición del mínimo
  */
 document.addEventListener('DOMContentLoaded', () => {
     const tabla = document.getElementById('tablaInventario');
     const url = tabla.dataset.url;
     const selectTienda = document.getElementById('filtroTienda');
     const listaPorVencer = document.getElementById('listaPorVencer');
+    const listaVencidos = document.getElementById('listaVencidos');
+    const filtroBuscar = document.getElementById('filtroBuscar');
+    const filtroSemaforo = document.getElementById('filtroSemaforo');
     const form = document.getElementById('formInventario');
     const modal = new bootstrap.Modal(document.getElementById('modalInventario'));
     let existencias = [];
@@ -17,12 +20,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const minimo = Number(fila.stock_minimo);
 
         if (actual < minimo) {
-            return { clave: 'bajo', clase: 'zf-chip-rojo', texto: 'Bajo el mínimo' };
+            return { clave: 'bajo', clase: 'tl-chip-rojo', texto: 'Bajo el mínimo' };
         }
         if (actual <= minimo * 1.5) {
-            return { clave: 'cerca', clase: 'zf-chip-amarillo', texto: 'Cerca del mínimo' };
+            return { clave: 'cerca', clase: 'tl-chip-amarillo', texto: 'Cerca del mínimo' };
         }
-        return { clave: 'suficiente', clase: 'zf-chip-verde', texto: 'Suficiente' };
+        return { clave: 'suficiente', clase: 'tl-chip-verde', texto: 'Suficiente' };
     }
 
     async function cargar() {
@@ -31,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
             existencias = respuesta.datos.existencias;
             pintarExistencias();
             pintarPorVencer(respuesta.datos.por_vencer);
+            pintarVencidos(respuesta.datos.vencidos ?? []);
         } catch (error) {
             Zafiro.mostrarAlerta(error.mensaje, 'danger');
         }
@@ -42,13 +46,20 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kpiBajo').textContent = estados.filter((e) => e.clave === 'bajo').length;
         document.getElementById('kpiCerca').textContent = estados.filter((e) => e.clave === 'cerca').length;
 
-        if (existencias.length === 0) {
-            tabla.innerHTML = '<tr><td colspan="6" class="text-center py-4">Esta sucursal no tiene insumos en inventario.</td></tr>';
+        // Los KPI cuentan todo; la tabla solo muestra lo que pasa los filtros
+        const texto = filtroBuscar.value.trim().toLowerCase();
+        const visibles = existencias.filter((fila) =>
+            (!texto || `${fila.insumo?.nombre ?? ''} ${fila.insumo?.sku ?? ''}`.toLowerCase().includes(texto))
+            && (!filtroSemaforo.value || semaforo(fila).clave === filtroSemaforo.value));
+
+        if (visibles.length === 0) {
+            const mensaje = existencias.length ? 'Ningún insumo coincide con el filtro.' : 'Esta sucursal no tiene insumos en inventario.';
+            tabla.innerHTML = `<tr><td colspan="6" class="text-center py-4">${mensaje}</td></tr>`;
             return;
         }
 
-        tabla.innerHTML = existencias.map((fila, indice) => {
-            const estado = estados[indice];
+        tabla.innerHTML = visibles.map((fila) => {
+            const estado = semaforo(fila);
             const unidad = fila.insumo?.unidad_medida?.abreviatura ?? '';
 
             return `
@@ -56,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>${Zafiro.escaparHtml(fila.insumo?.nombre)}</td>
                     <td class="text-end">${Zafiro.cantidad(fila.stock_actual)} ${Zafiro.escaparHtml(unidad)}</td>
                     <td class="text-end">${Zafiro.cantidad(fila.stock_minimo)}</td>
-                    <td><span class="zf-chip ${estado.clase}">${estado.texto}</span></td>
+                    <td><span class="tl-chip ${estado.clase}">${estado.texto}</span></td>
                     <td>${Zafiro.escaparHtml(fila.ubicacion)}</td>
                     <td class="text-end">
                         <button class="btn btn-sm btn-suave" data-editar="${fila.id}" title="Editar mínimo y ubicación" aria-label="Editar"><i class="bi bi-pencil"></i></button>
@@ -85,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <li class="list-group-item bg-transparent">
                     <div class="d-flex justify-content-between align-items-center">
                         <strong>${Zafiro.escaparHtml(lote.insumo?.nombre)}</strong>
-                        <span class="zf-chip zf-chip-amarillo">${dias === 0 ? 'Hoy' : `${dias} día(s)`}</span>
+                        <span class="tl-chip tl-chip-amarillo">${dias === 0 ? 'Hoy' : `${dias} día(s)`}</span>
                     </div>
                     <div class="small">
                         ${Zafiro.escaparHtml(lote.codigo_lote)} · ${Zafiro.cantidad(lote.cantidad_disponible)} disponibles · vence ${fecha.toLocaleDateString('es-HN')}
@@ -93,6 +104,45 @@ document.addEventListener('DOMContentLoaded', () => {
                 </li>`;
         }).join('');
     }
+
+    function pintarVencidos(lotes) {
+        if (lotes.length === 0) {
+            listaVencidos.innerHTML = '<li class="list-group-item bg-transparent">No hay lotes vencidos.</li>';
+            return;
+        }
+
+        listaVencidos.innerHTML = lotes.map((lote) => `
+            <li class="list-group-item bg-transparent">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div>
+                        <strong>${Zafiro.escaparHtml(lote.insumo?.nombre)}</strong>
+                        <div class="small">
+                            ${Zafiro.escaparHtml(lote.codigo_lote)} · ${Zafiro.cantidad(lote.cantidad_disponible)} ${Zafiro.escaparHtml(lote.insumo?.unidad_medida?.abreviatura ?? '')}
+                            · venció ${String(lote.fecha_vencimiento).slice(0, 10)}
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-suave" data-merma="${lote.id}">Pasar a merma</button>
+                </div>
+            </li>`).join('');
+    }
+
+    listaVencidos.addEventListener('click', async (evento) => {
+        const boton = evento.target.closest('button[data-merma]');
+        if (!boton || !confirm('¿Dar de baja todo lo disponible de este lote como merma?')) {
+            return;
+        }
+
+        boton.disabled = true;
+        try {
+            const urlMerma = listaVencidos.dataset.merma.replace('/0/', `/${boton.dataset.merma}/`);
+            const respuesta = await Zafiro.enviarJson(urlMerma, 'POST');
+            Zafiro.mostrarAlerta(respuesta.mensaje);
+            cargar();
+        } catch (error) {
+            Zafiro.mostrarAlerta(error.mensaje, 'danger');
+            boton.disabled = false;
+        }
+    });
 
     tabla.addEventListener('click', (evento) => {
         const editar = evento.target.closest('[data-editar]');
@@ -132,6 +182,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    filtroBuscar.addEventListener('input', pintarExistencias);
+    filtroSemaforo.addEventListener('change', pintarExistencias);
     selectTienda.addEventListener('change', cargar);
     cargar();
 });

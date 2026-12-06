@@ -52,6 +52,13 @@ a {
     letter-spacing: 0.02em;
 }
 
+.zf-navbar .navbar-brand .marca-gema,
+.zf-barra-lateral .navbar-brand .marca-gema {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+}
+
 .zf-navbar .nav-link {
     color: var(--zf-negro);
     font-weight: 600;
@@ -106,6 +113,31 @@ a {
 .zf-boton-carrito:hover {
     background-color: var(--zf-musgo);
     color: var(--zf-blanco);
+}
+
+.zf-filtros-inicio {
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+}
+
+.zf-filtros-inicio::-webkit-scrollbar {
+    display: none;
+}
+
+.zf-filtros-inicio .btn {
+    flex: 0 0 auto;
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.45rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+    .zf-filtros-inicio {
+        justify-content: center;
+    }
 }
 
 .zf-hero {
@@ -398,10 +430,21 @@ a {
 }
 
 .zf-barra-lateral .nav-link {
+    align-items: center;
     border-radius: var(--zf-radio-pequeno);
     color: rgba(255, 255, 255, 0.82);
+    display: flex;
+    font-size: 0.9rem;
     font-weight: 600;
-    padding: 0.7rem 1rem;
+    gap: 0.6rem;
+    line-height: 1.3;
+    padding: 0.6rem 0.85rem;
+}
+
+.zf-barra-lateral .nav-link .bi {
+    font-size: 1rem;
+    line-height: 1;
+    flex: 0 0 auto;
 }
 
 .zf-barra-lateral .nav-link:hover,

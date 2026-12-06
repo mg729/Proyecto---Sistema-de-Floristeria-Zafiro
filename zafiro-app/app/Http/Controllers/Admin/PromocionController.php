@@ -15,9 +15,22 @@ class PromocionController extends Controller
 {
     private array $relaciones = ['tienda:id,codigo', 'ocasion:id,nombre', 'arreglos:id,nombre'];
 
-    public function index(Request $request)
+        public function index(Request $request)
     {
-        $promociones = Promocion::with($this->relaciones)->orderByDesc('id')->get();
+        $buscar = trim((string) $request->query('buscar', ''));
+        $estado = (string) $request->query('estado', '');
+
+        $promociones = Promocion::with($this->relaciones)
+            ->when($buscar !== '', function ($q) use ($buscar) {
+                $like = '%' . mb_strtolower(addcslashes($buscar, '%_\\')) . '%';
+                $q->where(fn ($q) => $q
+                    ->whereRaw('LOWER(nombre) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(descripcion) LIKE ?', [$like])
+                    ->orWhereHas('ocasion', fn ($o) => $o->whereRaw('LOWER(nombre) LIKE ?', [$like])));
+            })
+            ->when(in_array($estado, ['vigente', 'programado', 'vencido', 'inactivo'], true), fn ($q) => $q->estado($estado))
+            ->orderByDesc('id')
+            ->get();
 
         if ($request->wantsJson()) {
             return response()->json(['datos' => $promociones]);
@@ -27,7 +40,7 @@ class PromocionController extends Controller
         $ocasiones = Ocasion::where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
         $arreglos = Arreglo::orderBy('nombre')->get(['id', 'nombre']);
 
-        return view('admin.promociones.index', compact('promociones', 'tiendas', 'ocasiones', 'arreglos'));
+        return view('admin.promociones.index', compact('promociones', 'tiendas', 'ocasiones', 'arreglos', 'buscar', 'estado'));
     }
 
     public function store(PromocionRequest $request)

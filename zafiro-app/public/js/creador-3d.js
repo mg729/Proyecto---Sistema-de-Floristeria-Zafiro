@@ -2102,7 +2102,7 @@ function arrancar() {
   bus.addEventListener('cambio', () => syncAll(false));
 
   /* ================= Foto en alta resolución (PNG) ================= */
-  async function snapshot({ ancho = 1800, aspecto = 4 / 3 } = {}) {
+  async function snapshot({ ancho = 1800, aspecto = 4 / 3, tipo = 'image/png', calidad } = {}) {
     const previo = renderer.getSize(V2(0, 0)), pr = renderer.getPixelRatio();
     const W = Math.min(ancho, renderer.capabilities.maxTextureSize), H = Math.round(W / aspecto);
     const foto = camera.clone(), e = medirEncuadre(aspecto);
@@ -2123,7 +2123,7 @@ function arrancar() {
       ctx.fillStyle = g; ctx.fillRect(-2, -2, 4, 4);
       ctx.restore();
       ctx.drawImage(renderer.domElement, 0, 0, W, H);
-      return await new Promise(res => out.toBlob(res, 'image/png'));
+      return await new Promise(res => out.toBlob(res, tipo, calidad));
     } catch {
       return null;
     } finally {
@@ -2138,6 +2138,10 @@ function arrancar() {
     home,
     verTarjeta,
     setAutoRotate(on) { autoGiro = on; if (!vistaTarjeta) controls.autoRotate = on; },
+    camara() {
+      const r = v => v.toArray().map(n => Math.round(n * 1000) / 1000);
+      return { posicion: r(camera.position), objetivo: r(controls.target) };
+    },
   };
 }
 if (window.Floral?.listo) arrancar();

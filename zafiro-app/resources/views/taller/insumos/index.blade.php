@@ -1,17 +1,22 @@
-@extends('taller.layout-temporal')
+@extends('layouts.admin')
 
+@section('title', 'Insumos · Floristería Zafiro')
 @section('titulo', 'Insumos')
+@section('subtitulo', 'Bases, flores, follajes y complementos con que se arman los arreglos.')
 
-@section('contenido')
-<div class="zf-titulo">
-    <div>
-        <h1>Insumos</h1>
-        <p>Bases, flores, follajes y complementos con que se arman los arreglos.</p>
+@push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('css/taller.css') }}" rel="stylesheet">
+@endpush
+
+@section('content')
+<div class="tl-pagina">
+
+    <div class="tl-acciones justify-content-end">
+        <button class="btn btn-primary" id="btnNuevoInsumo">
+            <i class="bi bi-plus-lg"></i> Nuevo insumo
+        </button>
     </div>
-    <button class="btn btn-primary" id="btnNuevoInsumo">
-        <i class="bi bi-plus-lg"></i> Nuevo insumo
-    </button>
-</div>
 
 {{-- Filtros: cambian la tabla en vivo, sin recargar --}}
 <div class="card mb-3">
@@ -53,7 +58,7 @@
                     <th class="text-end">Acciones</th>
                 </tr>
             </thead>
-            <tbody id="tablaInsumos" data-url="{{ route('admin.insumos.index') }}" data-storage="{{ asset('storage') }}">
+            <tbody id="tablaInsumos" data-url="{{ route('api.admin.insumos.index') }}" data-storage="{{ asset('storage') }}">
                 <tr><td colspan="9" class="text-center py-4">Cargando…</td></tr>
             </tbody>
         </table>
@@ -117,7 +122,7 @@
                 <div class="col-md-4">
                     <label class="form-label" for="insumoColor">Color (#RRGGBB)</label>
                     <div class="input-group">
-                        <span class="input-group-text"><span class="zf-color m-0" id="muestraColor"></span></span>
+                        <span class="input-group-text"><span class="tl-color m-0" id="muestraColor"></span></span>
                         <input type="text" id="insumoColor" name="color_hex" class="form-control" maxlength="7" placeholder="#C0392B">
                     </div>
                 </div>
@@ -128,7 +133,7 @@
                 <div class="col-md-6">
                     <label class="form-label" for="insumoImagen">Foto (JPG, PNG o WEBP, máximo 4 MB)</label>
                     <input type="file" id="insumoImagen" name="imagen" class="form-control" accept="image/jpeg,image/png,image/webp">
-                    <img id="fotoActual" class="zf-miniatura mt-2 d-none" alt="Foto actual del insumo">
+                    <img id="fotoActual" class="tl-miniatura mt-2 d-none" alt="Foto actual del insumo">
                 </div>
                 <div class="col-12 d-flex flex-wrap gap-4">
                     <div class="form-check form-switch">
@@ -214,8 +219,10 @@
         </form>
     </div>
 </div>
+</div>
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/taller/utilidades.js') }}"></script>
     <script src="{{ asset('js/taller/insumos.js') }}"></script>
 @endpush

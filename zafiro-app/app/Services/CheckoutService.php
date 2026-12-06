@@ -169,6 +169,8 @@ class CheckoutService
 
     private function conectarServiciosDeOtros(Pedido $pedido): void
     {
+        app(InventarioService::class)->consumirPedido($pedido);
+
         if ($pedido->pagos()->where('estado', 'aprobado')->exists()) {
             try {
                 app(FacturacionService::class)->emitir($pedido->id);

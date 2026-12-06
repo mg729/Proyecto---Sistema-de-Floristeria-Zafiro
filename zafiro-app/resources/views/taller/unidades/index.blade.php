@@ -1,17 +1,23 @@
-@extends('taller.layout-temporal')
+@extends('layouts.admin')
 
+@section('title', 'Unidades de medida · Floristería Zafiro')
 @section('titulo', 'Unidades de medida')
+@section('subtitulo', 'Cómo se cuenta cada insumo: tallos, ramas, unidades, metros.')
 
-@section('contenido')
-<div class="zf-titulo">
-    <div>
-        <h1>Unidades de medida</h1>
-        <p>Cómo se cuenta cada insumo: tallos, ramas, unidades, metros.</p>
+@push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('css/taller.css') }}" rel="stylesheet">
+@endpush
+
+@section('content')
+<div class="tl-pagina">
+
+    <div class="tl-acciones">
+        <input type="search" id="filtroBuscar" class="form-control w-auto" placeholder="Buscar unidad" aria-label="Buscar unidad">
+        <button class="btn btn-primary" id="btnNuevaUnidad">
+            <i class="bi bi-plus-lg"></i> Nueva unidad
+        </button>
     </div>
-    <button class="btn btn-primary" id="btnNuevaUnidad">
-        <i class="bi bi-plus-lg"></i> Nueva unidad
-    </button>
-</div>
 
 <div class="card">
     <div class="table-responsive">
@@ -24,7 +30,7 @@
                     <th class="text-end">Acciones</th>
                 </tr>
             </thead>
-            <tbody id="tablaUnidades" data-url="{{ route('admin.unidades.index') }}">
+            <tbody id="tablaUnidades" data-url="{{ route('api.admin.unidades.index') }}">
                 <tr><td colspan="4" class="text-center py-4">Cargando…</td></tr>
             </tbody>
         </table>
@@ -55,8 +61,10 @@
         </form>
     </div>
 </div>
+</div>
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/taller/utilidades.js') }}"></script>
     <script src="{{ asset('js/taller/unidades.js') }}"></script>
 @endpush
