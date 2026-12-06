@@ -38,6 +38,10 @@ use App\Http\Controllers\Admin\UnidadMedidaController;
 use App\Http\Controllers\Taller\RepartidorController;
 use App\Http\Controllers\Taller\TableroController;
 
+// Integrante 2
+use App\Http\Controllers\Admin\ProveedorController;
+
+
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
@@ -208,3 +212,13 @@ Route::middleware(['auth:sanctum', 'cliente'])->name('api.')->group(function () 
     Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 });
 // ==== Fin Integrante 4 ====
+
+// **** INTEGRANTE 2 ****
+Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('api.admin.')->group(function () {
+    Route::apiResource('proveedores', ProveedorController::class)
+        ->parameters(['proveedores' => 'proveedor'])
+        ->except(['destroy']);
+    Route::patch('/proveedores/{proveedor}/estado', [ProveedorController::class, 'estado'])
+        ->whereNumber('proveedor')
+        ->name('proveedores.estado');
+});

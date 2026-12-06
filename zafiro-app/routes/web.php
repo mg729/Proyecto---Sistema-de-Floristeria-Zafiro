@@ -20,6 +20,7 @@ use App\Http\Controllers\FacturaController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\Admin\ProveedorController;
 
 // Integrante 3
 use App\Http\Controllers\Admin\CuponController;
@@ -52,6 +53,7 @@ Route::prefix('admin')->name('admin.')
         Route::get('/categorias-insumo', [CategoriaInsumoController::class, 'pantalla'])->name('categorias-insumo.index');
         Route::get('/insumos', [InsumoController::class, 'pantalla'])->name('insumos.index');
         Route::get('/inventario', [InventarioController::class, 'pantalla'])->name('inventario.index');
+        Route::get('/proveedores', [ProveedorController::class, 'pantalla'])->name('proveedores.index'); //I2: lo agrego aqui para aprovechar el grupo
     Route::get('/compras', [CompraInsumoController::class, 'pantalla'])->name('compras.index');
     Route::get('/kardex', [KardexController::class, 'pantalla'])->name('kardex.index');
     });
