@@ -146,6 +146,32 @@ class CheckoutService
                 throw ValidationException::withMessages(['metodo_pago_id' => 'Ese método de pago no está disponible.']);
             }
 
+            // Efectivo: se cobra al entregar. El pago queda pendiente, el pedido no cambia y no se factura todavía
+            if ($metodo->slug === 'efectivo') {
+                if ($this->pagoEfectivoPendiente($pedido)) {
+                    throw ValidationException::withMessages(['pedido' => 'Este pedido ya se pagará en efectivo al entregarlo.']);
+                }
+
+                Pago::create([
+                    'pedido_id' => $pedido->id,
+                    'metodo_pago_id' => $metodo->id,
+                    'monto' => $pedido->total,
+                    'estado' => 'pendiente',
+                ]);
+
+                HistorialEstadoPedido::create([
+                    'pedido_id' => $pedido->id,
+                    'estado_pedido_id' => $pedido->estado_pedido_id,
+                    'user_id' => $usuario->id,
+                    'comentario' => 'Pagará en efectivo al recibir el pedido.',
+                ]);
+
+                return $pedido->fresh(['items', 'entrega', 'pagos.metodoPago', 'estado', 'factura']);
+            }
+
+            // Si antes había escogido efectivo y ahora paga por otro medio, se anula ese pago pendiente
+            $this->pagoEfectivoPendiente($pedido)?->delete();
+
             $esTarjeta = $metodo->slug === 'tarjeta';
             $pagoDatos = $esTarjeta
                 ? $this->simularTarjeta($d)
@@ -195,6 +221,109 @@ class CheckoutService
 
             return $pedido->fresh(['items', 'entrega', 'pagos.metodoPago', 'estado', 'factura']);
         });
+    }
+
+    // El pago en efectivo que todavía no se ha cobrado (o null). Lo usa también el I5.
+    public function pagoEfectivoPendiente(Pedido $pedido): ?Pago
+    {
+        return $pedido->pagos()
+            ->where('estado', 'pendiente')
+            ->whereHas('metodoPago', fn ($q) => $q->where('slug', 'efectivo'))
+            ->lockForUpdate()
+            ->first();
+    }
+
+    // I5 lo llama al entregar (repartidor o retiro en tienda), dentro de su transacción:
+    // aprueba el pago en efectivo, pasa el pedido a Pagado y emite la factura. Si no hay efectivo pendiente, no hace nada.
+    public function confirmarPagoEfectivo(Pedido $pedido, User $usuario): void
+    {
+        $pago = $this->pagoEfectivoPendiente($pedido);
+        if (! $pago) {
+            return;
+        }
+
+        $pago->update([
+            'estado' => 'aprobado',
+            'referencia' => 'EFE-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT),
+            'fecha_pago' => now(),
+        ]);
+
+        $estadoPagadoId = EstadoPedido::where('slug', 'pagado')->value('id');
+        $pedido->update(['estado_pedido_id' => $estadoPagadoId]);
+
+        HistorialEstadoPedido::create([
+            'pedido_id' => $pedido->id,
+            'estado_pedido_id' => $estadoPagadoId,
+            'user_id' => $usuario->id,
+            'comentario' => 'Pago en efectivo recibido al entregar.',
+        ]);
+
+        try {
+            app(FacturacionService::class)->emitir($pedido->id);
+        } catch (FacturacionException $e) {
+            throw ValidationException::withMessages(['pedido' => $e->getMessage()]);
+        }
+    }
+
+    // Cancela un pedido que todavía no se pagó. $usuario es null cuando lo cancela el sistema (plazo vencido).
+    // OJO: los insumos que ya se descontaron al armar NO se devuelven solos; si hace falta, el I5 los registra como merma.
+    public function cancelar(Pedido $pedido, ?User $usuario, string $motivo): Pedido
+    {
+        return DB::transaction(function () use ($pedido, $usuario, $motivo) {
+            $pedido = Pedido::with('estado')->whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($pedido->estado->slug, ['pendiente', 'en_armado', 'listo_para_entregar'], true)) {
+                throw ValidationException::withMessages([
+                    'pedido' => 'Solo se pueden cancelar pedidos que todavía no están pagados ni en camino.',
+                ]);
+            }
+
+            if ($pedido->pagos()->where('estado', 'aprobado')->exists()) {
+                throw ValidationException::withMessages(['pedido' => 'Este pedido ya tiene un pago aprobado.']);
+            }
+
+            $estadoCanceladoId = EstadoPedido::where('slug', 'cancelado')->value('id');
+            $motivo = mb_substr(trim($motivo), 0, 255);
+
+            // El efectivo que estaba por cobrarse ya no se va a cobrar
+            $pedido->pagos()->where('estado', 'pendiente')->update(['estado' => 'rechazado']);
+
+            $pedido->update([
+                'estado_pedido_id' => $estadoCanceladoId,
+                'motivo_cancelacion' => $motivo,
+            ]);
+
+            HistorialEstadoPedido::create([
+                'pedido_id' => $pedido->id,
+                'estado_pedido_id' => $estadoCanceladoId,
+                'user_id' => $usuario?->id,
+                'comentario' => mb_substr('Pedido cancelado: ' . $motivo, 0, 255),
+            ]);
+
+            return $pedido->fresh(['estado']);
+        });
+    }
+
+    // Cancela los pedidos listos que pasaron su plazo de pago. Los de efectivo se saltan: se pagan al entregar.
+    public function cancelarVencidos(): int
+    {
+        $ids = Pedido::whereHas('estado', fn ($q) => $q->where('slug', 'listo_para_entregar'))
+            ->whereNotNull('fecha_limite_pago')
+            ->where('fecha_limite_pago', '<', now())
+            ->whereDoesntHave('pagos', fn ($q) => $q->where('estado', 'pendiente'))
+            ->pluck('id');
+
+        $cancelados = 0;
+        foreach ($ids as $id) {
+            try {
+                $this->cancelar(Pedido::findOrFail($id), null, 'No se pagó dentro del plazo.');
+                $cancelados++;
+            } catch (ValidationException) {
+                // Otro proceso lo movió mientras tanto; se deja como está
+            }
+        }
+
+        return $cancelados;
     }
 
     private function simularTarjeta(array $d): array

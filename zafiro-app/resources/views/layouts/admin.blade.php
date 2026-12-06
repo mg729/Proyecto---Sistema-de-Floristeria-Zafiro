@@ -59,6 +59,18 @@
                             <a class="nav-link {{ $activo('admin.cupones.*') }}" href="{{ route('admin.cupones.index') }}"><i class="bi bi-ticket-perforated"></i><span>Cupones</span></a>
                             <a class="nav-link {{ $activo('admin.promociones.*') }}" href="{{ route('admin.promociones.index') }}"><i class="bi bi-percent"></i><span>Promociones</span></a>
                             <a class="nav-link {{ $activo('admin.plantillas.*') }}" href="{{ route('admin.plantillas.index') }}"><i class="bi bi-postcard"></i><span>Plantillas de tarjeta</span></a>
+                    @if ($rolNav === 'admin')
+                    <p class="small text-white-50 text-uppercase mt-3 mb-1">Entregas y pagos</p>
+                    <a class="nav-link {{ $activo('admin.zonas.*') }}" href="{{ route('admin.zonas.index') }}"><i class="bi bi-geo-alt"></i><span>Zonas y tarifas</span></a>
+                    <a class="nav-link {{ $activo('admin.turnos.*') }}" href="{{ route('admin.turnos.index') }}"><i class="bi bi-clock"></i><span>Turnos y cupos</span></a>
+                    <a class="nav-link {{ $activo('admin.excepciones.*') }}" href="{{ route('admin.excepciones.index') }}"><i class="bi bi-calendar-x"></i><span>Excepciones</span></a>
+                    <a class="nav-link {{ $activo('admin.metodos-pago.*') }}" href="{{ route('admin.metodos-pago.index') }}"><i class="bi bi-credit-card"></i><span>Métodos de pago</span></a>
+                        <a class="nav-link {{ $activo('admin.pedidos.*') }}" href="{{ route('admin.pedidos.index') }}"><i class="bi bi-bag-x"></i><span>Pedidos por cobrar</span></a>
+
+                    <p class="small text-white-50 text-uppercase mt-3 mb-1">Promociones</p>
+                    <a class="nav-link {{ $activo('admin.cupones.*') }}" href="{{ route('admin.cupones.index') }}"><i class="bi bi-ticket-perforated"></i><span>Cupones</span></a>
+                    <a class="nav-link {{ $activo('admin.promociones.*') }}" href="{{ route('admin.promociones.index') }}"><i class="bi bi-percent"></i><span>Promociones</span></a>
+                    <a class="nav-link {{ $activo('admin.plantillas.*') }}" href="{{ route('admin.plantillas.index') }}"><i class="bi bi-postcard"></i><span>Plantillas de tarjeta</span></a>
 
                     <p class="small text-white-50 text-uppercase mt-3 mb-1">Inventario</p>
                     <a class="nav-link {{ $activo('admin.insumos.*') }}" href="{{ route('admin.insumos.index') }}"><i class="bi bi-box-seam"></i><span>Insumos</span></a>

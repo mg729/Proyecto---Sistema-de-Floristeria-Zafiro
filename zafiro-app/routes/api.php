@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CarritoController;
 use App\Http\Controllers\Api\CheckoutController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\PedidoAdminController;
 
 // Integrante 1
 use App\Http\Controllers\AuthController;
@@ -196,6 +197,10 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('api.adm
 
     Route::apiResource('metodos-pago', MetodoPagoController::class)
         ->parameters(['metodos-pago' => 'metodoPago'])->only(['index', 'update']);
+
+    Route::get('pedidos', [PedidoAdminController::class, 'index'])->name('pedidos.index');
+    Route::patch('pedidos/{pedido}/cancelar', [PedidoAdminController::class, 'cancelar'])
+        ->whereNumber('pedido')->name('pedidos.cancelar');
 });
 
 // I4 - Cliente: carrito, cupos de la agenda y checkout

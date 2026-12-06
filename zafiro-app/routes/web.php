@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\TurnoEntregaController;
 use App\Http\Controllers\Admin\ZonaController;
 use App\Http\Controllers\Cliente\CompraController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\PedidoAdminController;
 
 // Integrante 1
 use App\Http\Controllers\AuthController;
@@ -187,6 +188,7 @@ Route::prefix('admin')
         Route::get('/turnos', [TurnoEntregaController::class, 'pantalla'])->name('turnos.index');
         Route::get('/excepciones', [ExcepcionAgendaController::class, 'pantalla'])->name('excepciones.index');
         Route::get('/metodos-pago', [MetodoPagoController::class, 'pantalla'])->name('metodos-pago.index');
+        Route::get('/pedidos', [PedidoAdminController::class, 'pantalla'])->name('pedidos.index');
     });
 
 // I4 - Compra del cliente: carrito (4.1), checkout (4.2 y 4.3) y confirmación
