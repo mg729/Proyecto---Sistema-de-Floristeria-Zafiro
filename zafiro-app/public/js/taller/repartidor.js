@@ -50,10 +50,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function tarjeta(e, clave) {
         const chipEstado = {
-            por_salir: '<span class="tl-chip tl-chip-verde">Pagado</span>',
+            por_salir: e.cobrar ? '' : '<span class="tl-chip tl-chip-verde">Pagado</span>',
             en_ruta: '<span class="tl-chip tl-chip-amarillo">En ruta</span>',
             entregadas: '<span class="tl-chip">Entregado</span>',
         }[clave];
+        // Efectivo contra entrega: el repartidor debe cobrar este monto al entregar
+        const cobrar = e.cobrar ? `<span class="tl-chip tl-chip-rojo"><i class="bi bi-cash"></i> Cobrar ${Zafiro.dinero(e.cobrar)}</span>` : '';
         const sorpresa = e.sorpresa ? '<span class="tl-chip tl-chip-rojo"><i class="bi bi-gift"></i> Sorpresa</span>' : '';
         const repartidor = e.repartidor
             ? `<p class="small"><i class="bi bi-person"></i> ${Zafiro.escaparHtml(e.repartidor)}</p>`
@@ -75,6 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <span class="tl-chip">${Zafiro.escaparHtml(e.entrega)}</span>
                     ${chipEstado}
+                    ${cobrar}
                     ${sorpresa}
                     <p class="tl-descripcion">${Zafiro.escaparHtml(e.descripcion)}</p>
                     <p class="small"><i class="bi bi-geo-alt"></i> ${Zafiro.escaparHtml(e.direccion ?? 'Sin dirección')}${e.zona ? ` (${Zafiro.escaparHtml(e.zona)})` : ''}</p>

@@ -44,6 +44,7 @@
          data-receta="{{ route('api.taller.arreglos.receta', ['item' => 0]) }}"
          data-florista="{{ route('api.taller.arreglos.florista', ['item' => 0]) }}"
          data-estado="{{ route('api.taller.arreglos.estado', ['item' => 0]) }}"
+         data-entrega-tienda="{{ route('api.taller.pedidos.entrega-tienda', ['pedido' => 0]) }}"
          data-es-admin="{{ $esAdmin ? '1' : '0' }}">
         @foreach (['pendiente' => 'Pendiente', 'en_armado' => 'En Armado', 'listo' => 'Listo', 'en_ruta' => 'En Ruta', 'entregado' => 'Entregado'] as $clave => $titulo)
             <section class="tl-columna">

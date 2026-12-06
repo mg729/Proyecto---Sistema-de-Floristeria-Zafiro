@@ -33,7 +33,8 @@ const Zafiro = (() => {
             };
             throw {
                 estado: respuesta.status,
-                mensaje: json.mensaje ?? mensajes[respuesta.status] ?? 'Ocurrió un error. Intente de nuevo.',
+                // Los errores de validación de Laravel traen el texto útil dentro de "errors"
+                mensaje: json.mensaje ?? Object.values(json.errors ?? {})[0]?.[0] ?? mensajes[respuesta.status] ?? 'Ocurrió un error. Intente de nuevo.',
                 errors: json.errors ?? {},
             };
         }

@@ -157,6 +157,11 @@ Route::middleware(['auth:sanctum', 'rol:admin,florista'])->prefix('taller')->nam
     Route::patch('/arreglos/{item}/estado', [TableroController::class, 'cambiarEstado'])
         ->whereNumber('item')
         ->name('arreglos.estado');
+
+    // Retiro en tienda: el admin entrega el pedido (si es efectivo, se cobra y factura aquí)
+    Route::patch('/pedidos/{pedido}/entrega-tienda', [TableroController::class, 'entregarEnTienda'])
+        ->whereNumber('pedido')
+        ->name('pedidos.entrega-tienda');
 });
 
 // I5 - Entregas del repartidor
@@ -172,6 +177,8 @@ Route::middleware(['auth:sanctum', 'rol:admin,repartidor'])->prefix('repartidor'
         ->name('entregas.confirmacion');
 });
 /** ==== Fin Integrante 5 ==== */
+
+
 Route::get('/promociones/vigentes', [PromocionController::class, 'vigentes'])->middleware('throttle:60,1');
 Route::get('/creador/catalogo', [CreadorController::class, 'catalogo'])->middleware('throttle:60,1');
 Route::post('/creador/disenos', [CreadorController::class, 'guardar'])

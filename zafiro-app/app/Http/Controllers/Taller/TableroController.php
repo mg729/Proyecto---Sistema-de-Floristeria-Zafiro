@@ -8,6 +8,7 @@ use App\Models\HistorialEstadoPedido;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\Tienda;
+use App\Services\CheckoutService;
 use App\Services\InventarioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -52,6 +53,9 @@ class TableroController extends Controller
             ->select(
                 'i.id', 'i.pedido_id', 'i.descripcion', 'i.cantidad', 'i.estado_preparacion', 'i.florista_id',
                 'p.codigo', 'p.tienda_id', 'ep.slug as estado_pedido',
+                // ¿El cliente eligió pagar en efectivo al recibir?
+                DB::raw("EXISTS (SELECT 1 FROM pagos pg JOIN metodos_pago mp ON mp.id = pg.metodo_pago_id
+                    WHERE pg.pedido_id = p.id AND pg.estado = 'pendiente' AND mp.slug = 'efectivo') as contra_entrega"),
                 'uc.nombre as cliente_nombre', 'uc.apellido as cliente_apellido',
                 'en.fecha_entrega', 'en.fecha_hora_entrega', 'en.tipo as tipo_entrega', 't.nombre as turno',
                 'uf.nombre as florista_nombre', 'uf.apellido as florista_apellido'
@@ -88,14 +92,50 @@ class TableroController extends Controller
 
         return response()->json([
             'datos' => [
-                // 'pagado' también entra: el checkout del I4 deja pagado el pedido con tarjeta antes del armado
-                'pendiente' => $this->porArreglo($items, 'pendiente', ['pendiente', 'en_armado', 'pagado']),
-                'en_armado' => $this->porArreglo($items, 'en_armado', ['pendiente', 'en_armado', 'listo_para_entregar', 'pagado']),
+                // El pago se habilita al terminar el armado: Pendiente y En Armado nunca tienen pedidos pagados
+                'pendiente' => $this->porArreglo($items, 'pendiente', ['pendiente', 'en_armado']),
+                'en_armado' => $this->porArreglo($items, 'en_armado', ['pendiente', 'en_armado', 'listo_para_entregar']),
                 'listo' => $this->porArreglo($items, 'listo', ['en_armado', 'listo_para_entregar', 'pagado']),
                 'en_ruta' => $this->porPedido($items, 'en_ruta'),
                 'entregado' => $this->porPedido($items, 'entregado')->take(10)->values(),
             ],
         ]);
+    }
+
+    // api.php · PATCH /api/taller/pedidos/{pedido}/entrega-tienda: el cliente retiró su pedido en la tienda
+    public function entregarEnTienda(Request $request, Pedido $pedido, CheckoutService $checkout)
+    {
+        if ($request->user()->rolSlug() !== 'admin') {
+            return response()->json(['mensaje' => 'Solo el administrador entrega pedidos en tienda.'], 403);
+        }
+
+        $datos = $request->validate(
+            ['recibido_por' => ['required', 'string', 'max:120']],
+            ['required' => 'Escriba quién retiró el pedido.', 'max' => 'No puede pasar de :max caracteres.']
+        );
+
+        $entrega = $pedido->entrega;
+        $estado = $pedido->estado->slug;
+        $efectivo = $checkout->pagoEfectivoPendiente($pedido);
+        $faltanArreglos = $pedido->items()->where('estado_preparacion', '<>', 'listo')->exists();
+
+        if (! $entrega || $entrega->tipo !== 'retiro_tienda' || $faltanArreglos
+            || ! ($estado === 'pagado' || ($estado === 'listo_para_entregar' && $efectivo))) {
+            return response()->json(['mensaje' => 'Este pedido no está listo para entregarse en tienda (debe ser retiro, estar armado y pagado o en efectivo).'], 409);
+        }
+
+        DB::transaction(function () use ($pedido, $entrega, $datos, $request, $checkout) {
+            $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+
+            // Efectivo en tienda: I4 aprueba el pago, pasa a Pagado y factura
+            $checkout->confirmarPagoEfectivo($pedido, $request->user());
+
+            $entrega->update(['fecha_hora_entrega' => now(), 'recibido_por' => $datos['recibido_por']]);
+            $this->cambiarEstadoPedido($pedido->fresh(), 'entregado', ['pagado'], $request->user()->id,
+                "Retirado en tienda por {$datos['recibido_por']}.", EstadoPedido::pluck('id', 'slug'));
+        });
+
+        return response()->json(['mensaje' => 'Pedido entregado en tienda.']);
     }
 
     // api.php · GET /api/taller/arreglos/{item}/receta: insumos que lleva el arreglo, para armarlo
@@ -275,10 +315,14 @@ class TableroController extends Controller
                 'florista' => $i->florista_id ? trim("{$i->florista_nombre} {$i->florista_apellido}") : null,
                 'pago' => match ($i->estado_pedido) {
                     'pagado' => 'Pagado',
-                    'listo_para_entregar' => 'Esperando pago',
+                    'listo_para_entregar' => $i->contra_entrega ? 'Pago contra entrega' : 'Esperando pago',
                     default => null,
                 },
                 'retiro' => $i->tipo_entrega === 'retiro_tienda',
+                // Retiro en tienda listo para llevarse: pagado, o se paga en efectivo al retirarlo
+                'pedido_id' => $i->pedido_id,
+                'entregar_tienda' => $i->tipo_entrega === 'retiro_tienda'
+                    && ($i->estado_pedido === 'pagado' || ($i->estado_pedido === 'listo_para_entregar' && $i->contra_entrega)),
             ])
             ->values();
     }
