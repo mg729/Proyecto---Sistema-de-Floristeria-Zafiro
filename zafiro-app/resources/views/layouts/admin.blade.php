@@ -45,8 +45,9 @@
                         @if ($rolNav === 'admin')
                             <p class="small text-white-50 text-uppercase mt-3 mb-1">Catálogo</p>
                             <a class="nav-link {{ $activo('admin.ocasiones.*') }}" href="{{ route('admin.ocasiones.index') }}"><i class="bi bi-calendar-heart"></i><span>Ocasiones</span></a>
-                            <a class="nav-link {{ $activo('admin.formatos-arreglo.*') }}" href="{{ route('admin.formatos-arreglo.index') }}"><i class="bi bi-flower1"></i><span>Formatos</span></a>
+                            <a class="nav-link {{ $activo('admin.formatos-arreglo.*') }}" href="{{ route('admin.formatos-arreglo.index') }}"><i class="bi bi-box-seam"></i><span>Formatos</span></a>
                             <a class="nav-link {{ $activo('admin.tamanos.*') }}" href="{{ route('admin.tamanos.index') }}"><i class="bi bi-arrows-angle-expand"></i><span>Tamaños</span></a>
+                            <a class="nav-link {{ $activo('admin.arreglos.*') }}" href="{{ route('admin.arreglos.index') }}"><i class="bi bi-flower1"></i><span>Arreglos</span></a>
 
                             <p class="small text-white-50 text-uppercase mt-3 mb-1">Entregas y pagos</p>
                             <a class="nav-link {{ $activo('admin.zonas.*') }}" href="{{ route('admin.zonas.index') }}"><i class="bi bi-geo-alt"></i><span>Zonas y tarifas</span></a>

@@ -41,9 +41,10 @@ use App\Http\Controllers\Taller\TableroController;
 // Integrante 2
 use App\Http\Controllers\Admin\ProveedorController;
 use App\Http\Controllers\Admin\OcasionController;
-
 use App\Http\Controllers\Admin\FormatoArregloController;
 use App\Http\Controllers\Admin\TamanoController;
+use App\Http\Controllers\Admin\ArregloController;
+
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -245,4 +246,11 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('api.adm
     Route::patch('/tamanos/{tamano}/estado', [TamanoController::class, 'estado'])
         ->whereNumber('tamano')
         ->name('tamanos.estado');
+
+    Route::apiResource('arreglos', ArregloController::class)
+        ->parameters(['arreglos' => 'arreglo'])
+        ->except(['destroy']);
+    Route::patch('/arreglos/{arreglo}/estado', [ArregloController::class, 'estado'])
+        ->whereNumber('arreglo')
+        ->name('arreglos.estado');
 });

@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\ProveedorController;
 use App\Http\Controllers\Admin\OcasionController;
 use App\Http\Controllers\Admin\TamanoController;
 use App\Http\Controllers\Admin\FormatoArregloController;
+use App\Http\Controllers\Admin\ArregloController;
 
 // Integrante 3
 use App\Http\Controllers\Admin\CuponController;
@@ -41,7 +42,6 @@ use App\Http\Controllers\Admin\KardexController;
 use App\Http\Controllers\Admin\UnidadMedidaController;
 use App\Http\Controllers\Taller\RepartidorController;
 use App\Http\Controllers\Taller\TableroController;
-
 
 
 /**
@@ -93,6 +93,7 @@ Route::middleware(['auth', 'rol:admin'])->prefix('admin')->name('admin.')->group
     Route::get('/ocasiones', [OcasionController::class, 'pantalla'])->name('ocasiones.index');
     Route::get('/formatos-arreglo', [FormatoArregloController::class, 'pantalla'])->name('formatos-arreglo.index');
     Route::get('/tamanos', [TamanoController::class, 'pantalla'])->name('tamanos.index');
+    Route::get('/arreglos', [ArregloController::class, 'pantalla'])->name('arreglos.index');
 });
 /** ==== Fin Integrante 2 ==== */
 
