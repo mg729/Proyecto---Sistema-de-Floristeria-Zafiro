@@ -567,3 +567,8 @@ a {
     width: 100%;
     text-align: left;
 }
+
+.zf-linea-carrito {
+    height: auto;
+    transform: none !important;
+}

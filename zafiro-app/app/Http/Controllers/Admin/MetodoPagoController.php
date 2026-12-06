@@ -24,10 +24,13 @@ class MetodoPagoController extends Controller
             'activo' => ['required', 'boolean'],
         ]);
 
-        if (! $request->boolean('activo')
-            && MetodoPago::where('activo', true)->where('id', '!=', $metodoPago->id)->doesntExist()) {
-            return response()->json(['message' => 'Debe quedar al menos un método de pago activo.',
-                'errors' => ['activo' => ['Debe quedar al menos un método de pago activo.']]], 422);
+        $quedaOtroActivo = MetodoPago::where('activo', true)->where('id', '!=', $metodoPago->id)->exists();
+
+        if (! $request->boolean('activo') && ! $quedaOtroActivo) {
+            return response()->json([
+                'message' => 'Debe quedar al menos un método de pago activo.',
+                'errors' => ['activo' => ['Debe quedar al menos un método de pago activo.']],
+            ], 422);
         }
 
         $metodoPago->update($datos);

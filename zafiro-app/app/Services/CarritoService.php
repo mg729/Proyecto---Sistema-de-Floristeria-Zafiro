@@ -12,7 +12,6 @@ use App\Models\Promocion;
 use App\Models\Tienda;
 use App\Models\TarifaEnvio;
 use App\Models\VarianteArreglo;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class CarritoService
@@ -166,7 +165,6 @@ class CarritoService
             }
         }
 
-        // Flete por zona; el retiro en tienda no paga envío
         $envioDisponible = true;
         $costoEnvio = 0.0;
         if ($tipo === 'domicilio' && $zonaId) {
@@ -234,7 +232,6 @@ class CarritoService
         $precio = (float) $variante->precio;
         $bruto = round($precio * $item->cantidad, 2);
 
-
         $promociones = Promocion::vigentes()
             ->whereHas('arreglos', fn ($q) => $q->where('arreglos.id', $arreglo->id))
             ->where(fn ($q) => $q->whereNull('tienda_id')->orWhere('tienda_id', $tiendaId))
@@ -255,7 +252,7 @@ class CarritoService
         return $this->base($item) + [
                 'tipo' => 'arreglo',
                 'descripcion' => $arreglo->nombre . ' · ' . ($variante->tamano->nombre ?? ''),
-                'imagen' => $this->urlImagen($arreglo->imagenes->sortBy('orden')->first()?->ruta),
+                'imagen' => ($foto = $arreglo->imagenes->sortBy('orden')->first()) ? asset($foto->ruta) : null,
                 'precio_unitario' => $precio,
                 'promocion_id' => $mejor?->id,
                 'promocion' => $mejor?->nombre,
@@ -269,7 +266,6 @@ class CarritoService
 
     private function lineaDeDiseno(CarritoItem $item, DisenoPersonalizado $diseno): array
     {
-        // Mismo cálculo que PedidoSeeder: precio de la base + cantidad x precio de cada componente
         $precio = (float) $diseno->base->precio_componente;
         $receta = [['insumo' => $diseno->base->nombre, 'cantidad' => 1.0]];
 
@@ -281,7 +277,7 @@ class CarritoService
         return $this->base($item) + [
                 'tipo' => 'diseno',
                 'descripcion' => $diseno->nombre,
-                'imagen' => $this->urlImagen($diseno->imagen_previa),
+                'imagen' => $this->urlImagen($diseno->imagen_previa, true),
                 'precio_unitario' => round($precio, 2),
                 'promocion_id' => null,
                 'promocion' => null,
@@ -290,9 +286,13 @@ class CarritoService
             ];
     }
 
-    private function urlImagen(?string $ruta): ?string
+    private function urlImagen(?string $ruta, bool $esDiseno = false): ?string
     {
-        return $ruta ? Storage::disk('public')->url($ruta) : null;
+        if (! $ruta) {
+            return null;
+        }
+
+        return $esDiseno ? asset('storage/' . $ruta) : asset($ruta);
     }
 
     private function base(CarritoItem $item): array

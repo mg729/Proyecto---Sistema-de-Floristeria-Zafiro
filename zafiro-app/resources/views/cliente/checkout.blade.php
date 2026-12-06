@@ -5,6 +5,13 @@
 @section('content')
     @php
         $zonasConEnvio = $tarifas->pluck('zona_id')->all();
+        $datosDirecciones = $direcciones->mapWithKeys(fn ($d) => [$d->id => [
+            'zona_id' => $d->zona_id,
+            'nombre_contacto' => $d->nombre_contacto,
+            'telefono_contacto' => $d->telefono_contacto,
+            'direccion_exacta' => $d->direccion_exacta,
+            'referencias' => $d->referencias,
+        ]])->all();
     @endphp
 
     <div class="container py-5"
@@ -17,7 +24,6 @@
 
         <h1 class="h2 mb-3">Finalizar compra</h1>
 
-        {{-- Indicador de pasos --}}
         <ol class="list-unstyled d-flex gap-2 mb-4" id="indicadorPasos">
             <li class="badge rounded-pill text-bg-success" data-indicador="1">1 · Entrega</li>
             <li class="badge rounded-pill text-bg-light border" data-indicador="2">2 · Facturación</li>
@@ -30,7 +36,6 @@
             <div class="col-lg-8">
                 <form id="formCheckout" novalidate>
 
-                    {{-- ───────── Paso 1: entrega ───────── --}}
                     <section data-paso="1" class="card zf-tarjeta mb-3">
                         <div class="card-body">
                             <h2 class="h5 mb-3">¿Cómo y cuándo lo recibes?</h2>
@@ -120,7 +125,6 @@
                                 <div class="invalid-feedback"></div>
                             </div>
 
-                            {{-- Programador de envíos (4.2) --}}
                             <h3 class="h6">Fecha y turno de entrega</h3>
                             <div class="border rounded-3 p-3">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
@@ -143,7 +147,6 @@
                         </div>
                     </section>
 
-                    {{-- ───────── Paso 2: facturación ───────── --}}
                     <section data-paso="2" class="card zf-tarjeta mb-3 d-none">
                         <div class="card-body">
                             <h2 class="h5 mb-3">Datos de facturación</h2>
@@ -162,7 +165,6 @@
                         </div>
                     </section>
 
-                    {{-- ───────── Paso 3: pago ───────── --}}
                     <section data-paso="3" class="card zf-tarjeta mb-3 d-none">
                         <div class="card-body">
                             <h2 class="h5 mb-3">¿Cómo pagas?</h2>
@@ -224,7 +226,6 @@
                 </form>
             </div>
 
-            {{-- Resumen que se recalcula con la zona --}}
             <div class="col-lg-4">
                 <div class="card zf-tarjeta position-sticky" style="top: 90px" id="resumenCheckout">
                     <div class="card-body"><p class="text-muted mb-0">Cargando resumen…</p></div>
@@ -233,15 +234,7 @@
         </div>
     </div>
 
-    <script type="application/json" id="datosCheckout">@json([
-        'direcciones' => $direcciones->mapWithKeys(fn ($d) => [$d->id => [
-            'zona_id' => $d->zona_id,
-            'nombre_contacto' => $d->nombre_contacto,
-            'telefono_contacto' => $d->telefono_contacto,
-            'direccion_exacta' => $d->direccion_exacta,
-            'referencias' => $d->referencias,
-        ]]),
-    ], JSON_HEX_TAG)</script>
+    <script type="application/json" id="datosCheckout">{!! json_encode(['direcciones' => $datosDirecciones], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 
 @push('scripts')

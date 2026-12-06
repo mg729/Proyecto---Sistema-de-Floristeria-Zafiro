@@ -1,9 +1,9 @@
 (() => {
     const pagina = document.getElementById('carritoPagina');
     const raiz = pagina ?? document.querySelector('[data-carrito-url]');
-    if (!raiz) return; // esta página no tiene carrito
+    if (!raiz) return;
 
-    const base = raiz.dataset.carritoUrl; // /api/carrito
+    const base = raiz.dataset.carritoUrl;
     const urlLogin = raiz.dataset.loginUrl ?? '/login';
     const offcanvasEl = document.getElementById('offcanvasCarrito');
 
@@ -13,9 +13,9 @@
     const dinero = (n) => 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const cantidadReceta = (n) => Number(n).toLocaleString('es-HN', { maximumFractionDigits: 2 });
 
-    let estado = null;                 // último resumen que mandó el servidor
+    let estado = null;
     const plantillas = JSON.parse(document.getElementById('plantillasTarjeta')?.textContent ?? '[]');
-    const abiertos = new Set();        // secciones desplegadas, para no cerrarlas al repintar
+    const abiertos = new Set();
 
     const avisar = (mensaje, tipo = 'danger') => {
         const caja = document.getElementById('carritoAvisoPagina') ?? document.getElementById('carritoAviso');
@@ -156,12 +156,12 @@
         const idDedic = `dedicatoria-${item.id}`;
 
         return `
-        <div class="card zf-tarjeta mb-3" data-linea="${item.id}">
+        <div class="card zf-tarjeta zf-linea-carrito mb-3" data-linea="${item.id}">
             <div class="card-body">
                 <div class="d-flex gap-3">
                     ${item.imagen
-            ? `<img src="${esc(item.imagen)}" alt="" width="96" height="96" class="rounded-3 object-fit-cover flex-shrink-0">`
-            : '<div class="rounded-3 bg-light flex-shrink-0" style="width:96px;height:96px"></div>'}
+            ? `<img src="${esc(item.imagen)}" alt="" width="80" height="80" class="rounded-3 object-fit-cover flex-shrink-0">`
+            : '<div class="rounded-3 bg-light flex-shrink-0" style="width:80px;height:80px"></div>'}
                     <div class="flex-grow-1">
                         <div class="d-flex justify-content-between align-items-start gap-2">
                             <h2 class="h5 mb-1">${esc(item.descripcion)}</h2>

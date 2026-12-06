@@ -12,8 +12,8 @@ return new class extends Migration
         Schema::create('carrito_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('carrito_id')->constrained('carritos')->cascadeOnDelete();
-            $table->foreignId('variante_arreglo_id')->nullable()->constrained('variantes_arreglo')->restrictOnDelete();
-            $table->foreignId('diseno_personalizado_id')->nullable()->constrained('disenos_personalizados')->restrictOnDelete();
+            $table->foreignId('variante_arreglo_id')->nullable()->constrained('variantes_arreglo');
+            $table->foreignId('diseno_personalizado_id')->nullable()->constrained('disenos_personalizados');
             $table->unsignedSmallInteger('cantidad')->default(1);
             $table->foreignId('plantilla_tarjeta_id')->nullable()->constrained('plantillas_tarjeta')->nullOnDelete();
             $table->string('dedicatoria_para', 100)->nullable();
@@ -22,6 +22,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        DB::statement('ALTER TABLE carrito_items ADD CONSTRAINT chk_carrito_items_1 CHECK ((variante_arreglo_id IS NOT NULL AND diseno_personalizado_id IS NULL) OR (variante_arreglo_id IS NULL AND diseno_personalizado_id IS NOT NULL))');
         DB::statement('ALTER TABLE carrito_items ADD CONSTRAINT chk_carrito_items_2 CHECK (cantidad > 0)');
     }
 

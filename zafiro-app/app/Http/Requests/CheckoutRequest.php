@@ -20,7 +20,6 @@ class CheckoutRequest extends FormRequest
         $pideComprobante = (bool) $metodo?->requiere_comprobante;
 
         return [
-            // Paso 1: entrega
             'tipo' => ['required', Rule::in(['domicilio', 'retiro_tienda'])],
             'zona_id' => ['required_if:tipo,domicilio', 'nullable', 'exists:zonas,id'],
             'direccion_entrega' => ['required_if:tipo,domicilio', 'nullable', 'string', 'max:255'],
@@ -48,9 +47,24 @@ class CheckoutRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'tipo.required' => 'Escoge si es a domicilio o retiro en tienda.',
             'zona_id.required_if' => 'Escoge la zona de entrega.',
             'direccion_entrega.required_if' => 'Escribe la dirección de entrega.',
             'fecha_entrega.after_or_equal' => 'La fecha de entrega no puede ser anterior a hoy.',
+            'nombre_destinatario.required' => 'Escribe el nombre de quien recibe.',
+            'telefono_destinatario.required' => 'Escribe el teléfono de contacto.',
+            'telefono_destinatario.regex' => 'El teléfono no es válido.',
+            'fecha_entrega.required' => 'Escoge la fecha de entrega.',
+            'fecha_entrega.date_format' => 'La fecha de entrega no es válida.',
+            'turno_entrega_id.required' => 'Escoge el turno de entrega.',
+            'metodo_pago_id.required' => 'Escoge un método de pago.',
+            'tarjeta_numero.required' => 'Escribe el número de la tarjeta.',
+            'tarjeta_numero.regex' => 'El número de la tarjeta no es válido.',
+            'tarjeta_vence.required' => 'Escribe el vencimiento de la tarjeta.',
+            'tarjeta_cvv.required' => 'Escribe el código de seguridad.',
+            'tarjeta_cvv.digits_between' => 'El código de seguridad debe tener 3 o 4 dígitos.',
+            'comprobante.required' => 'Sube el comprobante de la transferencia.',
+            'comprobante.file' => 'El comprobante debe ser un archivo.',
             'rtn.digits' => 'El RTN debe tener 14 dígitos.',
             'tarjeta_vence.regex' => 'Escribe el vencimiento como MM/AA.',
             'comprobante.mimes' => 'El comprobante debe ser una imagen JPG o PNG.',

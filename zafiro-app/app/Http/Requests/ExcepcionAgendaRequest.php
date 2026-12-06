@@ -14,12 +14,16 @@ class ExcepcionAgendaRequest extends FormRequest
 
     public function rules(): array
     {
+        $reglasFecha = ['required', 'date_format:Y-m-d'];
+        if ($this->isMethod('post')) {
+            $reglasFecha[] = 'after_or_equal:today';
+        }
+
         return [
             'tienda_id' => ['required', 'exists:tiendas,id'],
             'turno_entrega_id' => ['required', 'exists:turnos_entrega,id'],
             'fecha' => [
-                'required',
-                'date_format:Y-m-d',
+                ...$reglasFecha,
                 Rule::unique('excepciones_agenda', 'fecha')
                     ->where('tienda_id', $this->input('tienda_id'))
                     ->where('turno_entrega_id', $this->input('turno_entrega_id'))
@@ -33,6 +37,7 @@ class ExcepcionAgendaRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'fecha.after_or_equal' => 'La fecha no puede ser anterior a hoy.',
             'fecha.unique' => 'Ya hay una excepción para esa tienda, turno y fecha.',
         ];
     }
