@@ -79,7 +79,7 @@
             <div class="col-md-5">
                 <div class="card zf-tarjeta">
                     <div class="card-body">
-                        <h2 class="h5">Pago</h2>
+                        <h2 class="h5">Resumen y pago</h2>
                         <div class="d-flex justify-content-between"><span>Subtotal</span><span>L {{ number_format($pedido->subtotal, 2) }}</span></div>
                         @if ($pedido->descuento_cupon > 0)
                             <div class="d-flex justify-content-between text-success">
@@ -89,9 +89,42 @@
                         <div class="d-flex justify-content-between"><span>Envío</span><span>L {{ number_format($pedido->costo_envio, 2) }}</span></div>
                         <div class="d-flex justify-content-between"><span>ISV</span><span>L {{ number_format($pedido->isv, 2) }}</span></div>
                         <hr>
-                        <div class="d-flex justify-content-between fs-5"><strong>Total</strong><strong>L {{ number_format($pedido->total, 2) }}</strong></div>
+                        <div class="d-flex justify-content-between fs-5 mb-3"><strong>Total</strong><strong>L {{ number_format($pedido->total, 2) }}</strong></div>
 
-                        @if ($pago)
+                        @if ($pedido->estado->slug === 'listo_para_entregar')
+                            <div id="pagoAviso"></div>
+                            <form id="formPagarPedido" data-url="{{ route('api.pedidos.pagar', $pedido) }}" novalidate>
+                                @foreach ($metodos as $m)
+                                    <div class="form-check border rounded-3 p-2 ps-5 mb-2">
+                                        <input class="form-check-input" type="radio" name="metodo_pago_id" id="metodo{{ $m->id }}"
+                                               value="{{ $m->id }}" data-slug="{{ $m->slug }}" data-comprobante="{{ $m->requiere_comprobante ? 1 : 0 }}"
+                                               @checked($loop->first)>
+                                        <label class="form-check-label w-100" for="metodo{{ $m->id }}">{{ $m->nombre }}</label>
+                                    </div>
+                                @endforeach
+
+                                <div id="pagoTarjeta" class="mt-2 d-none">
+                                    <input name="tarjeta_numero" class="form-control form-control-sm mb-2" placeholder="4111 1111 1111 1111" maxlength="23">
+                                    <div class="row g-2 mb-2">
+                                        <div class="col"><input name="tarjeta_vence" class="form-control form-control-sm" placeholder="MM/AA" maxlength="5"></div>
+                                        <div class="col"><input name="tarjeta_cvv" type="password" class="form-control form-control-sm" placeholder="CVV" maxlength="4"></div>
+                                    </div>
+                                </div>
+
+                                <div id="pagoTransferencia" class="mt-2 d-none">
+                                    <input name="comprobante" type="file" class="form-control form-control-sm mb-2" accept="image/jpeg,image/png,image/webp">
+                                </div>
+
+                                <button type="submit" class="btn zf-boton-principal w-100 mt-2" id="btnPagarPedido">Pagar pedido</button>
+                            </form>
+                        @elseif (in_array($pedido->estado->slug, ['pendiente', 'en_armado'], true))
+                            <button type="button" class="btn btn-secondary w-100" disabled style="cursor: not-allowed; opacity: .65;">
+                                Pagar pedido
+                            </button>
+                            <p class="small text-muted mt-2 mb-0">
+                                El pago se habilitará automáticamente cuando el taller marque tu arreglo como <strong>Listo para entregar</strong>.
+                            </p>
+                        @elseif ($pago)
                             <hr>
                             <div class="small">
                                 {{ $pago->metodoPago->nombre }}
@@ -99,6 +132,9 @@
                                 <br>
                                 <span class="text-muted">{{ $textoPago[$pago->estado] ?? $pago->estado }}@if ($pago->referencia) · Ref. {{ $pago->referencia }}@endif</span>
                             </div>
+                            @if ($pedido->factura?->estado === 'emitida')
+                                <a class="btn zf-boton-secundario w-100 mt-3" href="{{ route('facturas.mostrar', $pedido->factura) }}">Ver factura</a>
+                            @endif
                         @endif
                     </div>
                 </div>
@@ -110,3 +146,44 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+    const form = document.getElementById('formPagarPedido');
+    if (!form) return;
+
+    const metodo = () => form.querySelector('[name="metodo_pago_id"]:checked');
+    const actualizar = () => {
+        const m = metodo();
+        document.getElementById('pagoTarjeta').classList.toggle('d-none', m?.dataset.slug !== 'tarjeta');
+        document.getElementById('pagoTransferencia').classList.toggle('d-none', m?.dataset.comprobante !== '1');
+    };
+    form.querySelectorAll('[name="metodo_pago_id"]').forEach((r) => r.addEventListener('change', actualizar));
+    actualizar();
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnPagarPedido');
+        const aviso = document.getElementById('pagoAviso');
+        btn.disabled = true;
+        btn.textContent = 'Procesando…';
+        aviso.replaceChildren();
+
+        try {
+            const envio = new FormData(form);
+            await zafiroFetch.post(form.dataset.url, envio);
+            window.location.reload();
+        } catch (err) {
+            btn.disabled = false;
+            btn.textContent = 'Pagar pedido';
+            const msg = Object.values(err.datos?.errors ?? {})[0]?.[0] ?? err.datos?.message ?? 'No se pudo procesar el pago.';
+            const alerta = document.createElement('div');
+            alerta.className = 'alert alert-danger py-2 small';
+            alerta.textContent = msg;
+            aviso.replaceChildren(alerta);
+        }
+    });
+})();
+</script>
+@endpush

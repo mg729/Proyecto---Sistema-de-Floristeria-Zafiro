@@ -9,6 +9,19 @@
         <button type="button" class="btn zf-boton-principal" data-nuevo="#modalZona">Nueva zona</button>
     </div>
 
+    <div class="row g-2 mb-3">
+        <div class="col-md-6">
+            <input type="search" id="filtroBuscar" class="form-control" placeholder="Buscar…">
+        </div>
+        <div class="col-md-3">
+            <select id="filtroEstado" class="form-select">
+                <option value="">Todos</option>
+                <option value="1">Activos</option>
+                <option value="0">Inactivos</option>
+            </select>
+        </div>
+    </div>
+
     <div id="alertaAgenda"></div>
 
     <div class="table-responsive">

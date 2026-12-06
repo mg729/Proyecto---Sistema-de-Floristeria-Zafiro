@@ -210,6 +210,10 @@ Route::middleware(['auth:sanctum', 'cliente'])->name('api.')->group(function () 
     Route::get('/agenda/cupos', [AgendaController::class, 'cupos'])->name('agenda.cupos');
 
     Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+    Route::post('/pedidos/{pedido}/pagar', [CheckoutController::class, 'pagar'])
+        ->whereNumber('pedido')
+        ->middleware('throttle:10,1')
+        ->name('pedidos.pagar');
 });
 // ==== Fin Integrante 4 ====
 

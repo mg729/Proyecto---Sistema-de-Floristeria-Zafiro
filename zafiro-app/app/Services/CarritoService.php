@@ -202,6 +202,7 @@ class CarritoService
     {
         $carrito->loadMissing([
             'items.variante.arreglo.imagenes',
+            'items.variante.arreglo.ocasiones',
             'items.variante.tamano',
             'items.variante.recetaItems.insumo',
             'items.diseno.base',
@@ -232,8 +233,15 @@ class CarritoService
         $precio = (float) $variante->precio;
         $bruto = round($precio * $item->cantidad, 2);
 
+        $ocasionIds = $arreglo->ocasiones->pluck('id');
+
         $promociones = Promocion::vigentes()
-            ->whereHas('arreglos', fn ($q) => $q->where('arreglos.id', $arreglo->id))
+            ->where(function ($q) use ($arreglo, $ocasionIds) {
+                $q->whereHas('arreglos', fn ($a) => $a->where('arreglos.id', $arreglo->id));
+                if ($ocasionIds->isNotEmpty()) {
+                    $q->orWhereIn('ocasion_id', $ocasionIds);
+                }
+            })
             ->where(fn ($q) => $q->whereNull('tienda_id')->orWhere('tienda_id', $tiendaId))
             ->get();
 

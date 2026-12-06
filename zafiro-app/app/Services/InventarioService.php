@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  * I5 - Servicio de inventario.
  * Descuenta las recetas de los lotes del más antiguo al más nuevo (PEPS),
  * deja cada salida en el kardex (movimientos_inventario) y mantiene stock_actual = suma de los lotes.
- * Lo usa el checkout del I4; también se puede llamar al pasar un arreglo a "En armado".
+ * Lo usa el I5 al pasar un arreglo a "En armado".
  * Un arreglo ya descontado no se vuelve a descontar.
  */
 class InventarioService

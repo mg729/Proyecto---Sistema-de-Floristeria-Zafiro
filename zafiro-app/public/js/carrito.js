@@ -143,7 +143,7 @@
             pie.innerHTML = `
                 <div class="d-flex justify-content-between mb-2"><span>Subtotal</span><strong>${dinero(estado.subtotal)}</strong></div>
                 <a class="btn zf-boton-secundario w-100 mb-2" href="${esc(raiz.dataset.paginaUrl)}">Ver carrito completo</a>
-                <a class="btn zf-boton-principal w-100" href="${esc(raiz.dataset.checkoutUrl)}">Pagar</a>`;
+                <a class="btn zf-boton-principal w-100" href="${esc(raiz.dataset.checkoutUrl)}">Continuar compra</a>`;
         }
     };
 
@@ -156,68 +156,60 @@
         const idDedic = `dedicatoria-${item.id}`;
 
         return `
-        <div class="card zf-tarjeta zf-linea-carrito mb-3" data-linea="${item.id}">
-            <div class="card-body">
-                <div class="d-flex gap-3">
-                    ${item.imagen
-            ? `<img src="${esc(item.imagen)}" alt="" width="80" height="80" class="rounded-3 object-fit-cover flex-shrink-0">`
-            : '<div class="rounded-3 bg-light flex-shrink-0" style="width:80px;height:80px"></div>'}
-                    <div class="flex-grow-1">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <h2 class="h5 mb-1">${esc(item.descripcion)}</h2>
-                            <button type="button" class="btn btn-sm btn-outline-danger" data-quitar="${item.id}" aria-label="Quitar del carrito">&times;</button>
-                        </div>
-                        <div class="text-muted small">${dinero(item.precio_unitario)} c/u
-                            ${item.promocion ? `<span class="badge bg-success ms-1">${esc(item.promocion)}: −${dinero(item.descuento)}</span>` : ''}
-                            ${item.tipo === 'diseno' ? '<span class="badge bg-secondary ms-1">Diseño propio</span>' : ''}
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-2">
+        <li class="list-group-item py-3" data-linea="${item.id}">
+            <div class="d-flex gap-3 align-items-center">
+                ${item.imagen
+                    ? `<img src="${esc(item.imagen)}" alt="" width="64" height="64" class="rounded-3 object-fit-cover flex-shrink-0">`
+                    : '<div class="rounded-3 bg-light flex-shrink-0" style="width:64px;height:64px"></div>'}
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <h2 class="h6 mb-0 text-truncate">${esc(item.descripcion)}</h2>
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-quitar="${item.id}" aria-label="Quitar">&times;</button>
+                    </div>
+                    <div class="text-muted small">
+                        ${dinero(item.precio_unitario)} c/u
+                        ${item.promocion ? `<span class="badge bg-success ms-1">${esc(item.promocion)}: −${dinero(item.descuento)}</span>` : ''}
+                        ${item.tipo === 'diseno' ? '<span class="badge bg-secondary ms-1">Diseño propio</span>' : ''}
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <div class="d-flex align-items-center gap-3">
                             ${controlesCantidad(item)}
-                            <strong>${dinero(item.total_linea)}</strong>
+                            <a class="small" data-bs-toggle="collapse" href="#${idReceta}" role="button">Receta</a>
+                            <a class="small" data-bs-toggle="collapse" href="#${idDedic}" role="button">Dedicatoria</a>
                         </div>
-                        <div class="mt-2 d-flex gap-3 small">
-                            <a data-bs-toggle="collapse" href="#${idReceta}" role="button" aria-expanded="false">Ver receta</a>
-                            <a data-bs-toggle="collapse" href="#${idDedic}" role="button" aria-expanded="false">Dedicatoria</a>
-                        </div>
+                        <strong>${dinero(item.total_linea)}</strong>
                     </div>
                 </div>
+            </div>
 
-                <div class="collapse mt-3 ${abiertos.has(idReceta) ? 'show' : ''}" id="${idReceta}" data-colapso="${idReceta}">
-                    <div class="border rounded-3 p-3 bg-light">
-                        <div class="fw-semibold mb-1">Qué lleva este arreglo</div>
-                        <ul class="mb-0 small">
-                            ${item.receta.map((r) => `<li>${cantidadReceta(r.cantidad)} × ${esc(r.insumo)}</li>`).join('')}
-                        </ul>
-                    </div>
+            <div class="collapse mt-2 ${abiertos.has(idReceta) ? 'show' : ''}" id="${idReceta}" data-colapso="${idReceta}">
+                <div class="border rounded-3 p-2 bg-light small">
+                    <ul class="mb-0">${item.receta.map((r) => `<li>${cantidadReceta(r.cantidad)} × ${esc(r.insumo)}</li>`).join('')}</ul>
                 </div>
+            </div>
 
-                <div class="collapse mt-3 ${abiertos.has(idDedic) ? 'show' : ''}" id="${idDedic}" data-colapso="${idDedic}">
-                    <div class="border rounded-3 p-3">
-                        <div class="row g-2">
-                            <div class="col-md-6">
-                                <label class="form-label small mb-0">Diseño de la tarjeta</label>
-                                <select class="form-select form-select-sm" data-campo="plantilla_tarjeta_id">${filaPlantillas(item.plantilla_tarjeta_id)}</select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small mb-0">Para</label>
-                                <input class="form-control form-control-sm" maxlength="100" data-campo="dedicatoria_para" value="${esc(item.dedicatoria_para)}">
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label small mb-0">Mensaje</label>
-                                <textarea class="form-control form-control-sm" rows="2" maxlength="500" data-campo="dedicatoria_mensaje">${esc(item.dedicatoria_mensaje)}</textarea>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small mb-0">De parte de</label>
-                                <input class="form-control form-control-sm" maxlength="100" data-campo="dedicatoria_firma" value="${esc(item.dedicatoria_firma)}">
-                            </div>
-                            <div class="col-md-6 d-flex align-items-end justify-content-end">
-                                <button type="button" class="btn btn-sm zf-boton-secundario" data-guardar-dedicatoria="${item.id}">Guardar dedicatoria</button>
-                            </div>
+            <div class="collapse mt-2 ${abiertos.has(idDedic) ? 'show' : ''}" id="${idDedic}" data-colapso="${idDedic}">
+                <div class="border rounded-3 p-2">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <select class="form-select form-select-sm" data-campo="plantilla_tarjeta_id">${filaPlantillas(item.plantilla_tarjeta_id)}</select>
+                        </div>
+                        <div class="col-md-6">
+                            <input class="form-control form-control-sm" maxlength="100" placeholder="Para" data-campo="dedicatoria_para" value="${esc(item.dedicatoria_para)}">
+                        </div>
+                        <div class="col-12">
+                            <textarea class="form-control form-control-sm" rows="2" maxlength="500" placeholder="Mensaje" data-campo="dedicatoria_mensaje">${esc(item.dedicatoria_mensaje)}</textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <input class="form-control form-control-sm" maxlength="100" placeholder="De parte de" data-campo="dedicatoria_firma" value="${esc(item.dedicatoria_firma)}">
+                        </div>
+                        <div class="col-md-6 d-flex justify-content-end">
+                            <button type="button" class="btn btn-sm zf-boton-secundario" data-guardar-dedicatoria="${item.id}">Guardar dedicatoria</button>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>`;
+        </li>`;
     };
 
     const pintarPagina = (items) => {
@@ -234,7 +226,7 @@
             return;
         }
 
-        lineas.innerHTML = items.map(lineaPagina).join('');
+        lineas.innerHTML = `<div class="card zf-tarjeta"><ul class="list-group list-group-flush">${items.map(lineaPagina).join('')}</ul></div>`;
 
         const cupon = estado.cupon;
         resumen.innerHTML = `

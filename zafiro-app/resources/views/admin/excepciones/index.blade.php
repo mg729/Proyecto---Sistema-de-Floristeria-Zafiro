@@ -9,6 +9,12 @@
         <button type="button" class="btn zf-boton-principal" data-nuevo="#modalExcepcion">Nueva excepción</button>
     </div>
 
+    <div class="row g-2 mb-3">
+        <div class="col-md-6">
+            <input type="search" id="filtroBuscar" class="form-control" placeholder="Buscar…">
+        </div>
+    </div>
+
     <div id="alertaAgenda"></div>
 
     <div class="table-responsive">

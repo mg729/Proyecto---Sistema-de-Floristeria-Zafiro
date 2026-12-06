@@ -94,6 +94,54 @@
         },
     };
 
+    const cache = {};
+
+    const renderFiltrado = (tablaId) => {
+        const tabla = document.getElementById(tablaId);
+        if (!tabla) return;
+
+        const cuerpo = tabla.querySelector('tbody');
+        const texto = (document.getElementById('filtroBuscar')?.value ?? '').trim().toLowerCase();
+        const estado = document.getElementById('filtroEstado')?.value ?? '';
+        const filtrados = (cache[tablaId] ?? []).filter((d) => {
+            const coincideTexto = !texto || JSON.stringify(d).toLowerCase().includes(texto);
+            if (!coincideTexto) return false;
+            if (estado === '') return true;
+            const activo = tablaId === 'tablaTurnos' ? (d.cupos ?? []).some((c) => c.activo) : !!d.activo;
+            return String(activo ? 1 : 0) === estado;
+        });
+
+        cuerpo.innerHTML = '';
+        if (!filtrados.length) {
+            cuerpo.innerHTML = `<tr><td colspan="${tablas[tablaId].vacio}" class="text-center text-muted">Sin resultados.</td></tr>`;
+            return;
+        }
+
+        filtrados.forEach((d) => {
+            const fila = document.createElement('tr');
+            fila.dataset.id = d.id;
+            fila.innerHTML = tablas[tablaId].fila(d, tabla.dataset.url);
+            cuerpo.appendChild(fila);
+        });
+    };
+
+    const actualizarCache = (tablaId, dato) => {
+        const registros = cache[tablaId] ?? [];
+        const indice = registros.findIndex((registro) => Number(registro.id) === Number(dato.id));
+        if (indice === -1) {
+            registros.unshift(dato);
+        } else {
+            registros[indice] = dato;
+        }
+        cache[tablaId] = registros;
+        renderFiltrado(tablaId);
+    };
+
+    const quitarDeCache = (tablaId, id) => {
+        cache[tablaId] = (cache[tablaId] ?? []).filter((dato) => Number(dato.id) !== Number(id));
+        renderFiltrado(tablaId);
+    };
+
     const llenarTarifa = (f) => {
         const t = (f._registro?.tarifas ?? []).find((x) => String(x.tienda_id) === f.tienda_id.value);
         f.costo.value = t ? t.costo : '';
@@ -105,32 +153,14 @@
         f.activo.checked = c ? !!c.activo : true;
     };
 
-    const pintarFila = (tablaId, d) => {
-        const tabla = document.getElementById(tablaId);
-        const cuerpo = tabla.querySelector('tbody');
-        let tr = cuerpo.querySelector(`tr[data-id="${d.id}"]`);
-
-        if (!tr) {
-            cuerpo.querySelector('tr:not([data-id])')?.remove();
-            tr = document.createElement('tr');
-            tr.dataset.id = d.id;
-            cuerpo.prepend(tr);
-        }
-        tr.innerHTML = tablas[tablaId].fila(d, tabla.dataset.url);
-    };
-
     const cargarTabla = async (tablaId) => {
         const tabla = document.getElementById(tablaId);
         const cuerpo = tabla.querySelector('tbody');
 
         try {
             const respuesta = await zafiroFetch.get(tabla.dataset.url);
-            cuerpo.innerHTML = '';
-            if (!respuesta.datos.length) {
-                cuerpo.innerHTML = `<tr><td colspan="${tablas[tablaId].vacio}" class="text-center text-muted">Sin registros.</td></tr>`;
-                return;
-            }
-            respuesta.datos.forEach((d) => pintarFila(tablaId, d));
+            cache[tablaId] = respuesta.datos;
+            renderFiltrado(tablaId);
         } catch (error) {
             cuerpo.innerHTML = `<tr><td colspan="${tablas[tablaId].vacio}" class="text-center text-danger">No se pudo cargar la lista.</td></tr>`;
         }
@@ -187,7 +217,7 @@
                 ? await zafiroFetch(url, { method: 'PUT', body: datos })
                 : await zafiroFetch.post(url, datos);
 
-            pintarFila(form.dataset.tabla, respuesta.datos);
+            actualizarCache(form.dataset.tabla, respuesta.datos);
             bootstrap.Modal.getInstance(form.closest('.modal')).hide();
             mostrarAlerta(respuesta.mensaje, 'success');
         } catch (error) {
@@ -205,16 +235,15 @@
 
         if (!confirm(`¿Seguro que quieres continuar? (${boton.dataset.texto})`)) return;
 
-        const tr = boton.closest('tr');
         const tablaId = boton.closest('table').id;
 
         try {
             const respuesta = await zafiroFetch.delete(boton.dataset.quitar);
 
             if (boton.dataset.texto === 'Eliminar') {
-                tr.remove();
+                quitarDeCache(tablaId, boton.closest('tr').dataset.id);
             } else {
-                pintarFila(tablaId, respuesta.datos);
+                actualizarCache(tablaId, respuesta.datos);
             }
             mostrarAlerta(respuesta.mensaje, 'warning');
         } catch (error) {
@@ -263,6 +292,10 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+        ['input', 'change'].forEach((evento) => {
+            document.getElementById('filtroBuscar')?.addEventListener(evento, () => Object.keys(cache).forEach(renderFiltrado));
+            document.getElementById('filtroEstado')?.addEventListener(evento, () => Object.keys(cache).forEach(renderFiltrado));
+        });
         Object.keys(tablas).forEach((id) => {
             if (document.getElementById(id)) cargarTabla(id);
         });
