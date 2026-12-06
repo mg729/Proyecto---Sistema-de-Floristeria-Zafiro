@@ -9,7 +9,7 @@ use App\Support\MontoEnLetras;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-class pOla5FacturacionSeeder extends Seeder
+class Ola5FacturacionSeeder extends Seeder
 {
     public function run(): void
     {
