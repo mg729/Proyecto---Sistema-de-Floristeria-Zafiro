@@ -9,13 +9,16 @@ class Ocasion extends Model
     protected $table = 'ocasiones';
 
     protected $fillable = [
-                    'nombre',
-                    'descripcion',
-                    'mes_inicio',
-                    'mes_fin',
-                    'color_hex',
-                    'orden',
-                    'activo',
+        'nombre',
+        'slug',
+        'descripcion',
+        'imagen_banner',
+        'color_hex',
+        'es_temporada',
+        'mes_inicio',
+        'mes_fin',
+        'orden',
+        'activo',
     ];
 
     protected function casts(): array
@@ -23,6 +26,9 @@ class Ocasion extends Model
         return [
             'es_temporada' => 'boolean',
             'activo' => 'boolean',
+            'mes_inicio' => 'integer',
+            'mes_fin' => 'integer',
+            'orden' => 'integer',
         ];
     }
 

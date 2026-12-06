@@ -40,7 +40,7 @@ use App\Http\Controllers\Taller\TableroController;
 
 // Integrante 2
 use App\Http\Controllers\Admin\ProveedorController;
-
+use App\Http\Controllers\Admin\OcasionController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -225,4 +225,11 @@ Route::middleware(['auth:sanctum', 'rol:admin'])->prefix('admin')->name('api.adm
     Route::patch('/proveedores/{proveedor}/estado', [ProveedorController::class, 'estado'])
         ->whereNumber('proveedor')
         ->name('proveedores.estado');
+
+    Route::apiResource('ocasiones', OcasionController::class)
+        ->parameters(['ocasiones' => 'ocasion'])
+        ->except(['destroy']);
+    Route::patch('/ocasiones/{ocasion}/estado', [OcasionController::class, 'estado'])
+        ->whereNumber('ocasion')
+        ->name('ocasiones.estado');
 });
