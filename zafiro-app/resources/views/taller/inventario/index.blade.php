@@ -1,59 +1,47 @@
-@extends('taller.layout-temporal')
+@extends('layouts.admin')
 
-@section('titulo', 'Inventario')
+@section('title', 'Inventario · Floristería Zafiro')
+@section('titulo', 'Inventario por sucursal')
+@section('subtitulo', 'Existencia actual de cada insumo contra su mínimo. La existencia la mueven las compras, los armados y las mermas.')
 
-@section('contenido')
-@php
-    // Datos de ejemplo. Despues se borra este bloque y los datos llegan de inventario_tienda y lotes_insumo.
-    $existencias = [
-        ['insumo' => 'Rosa roja', 'unidad' => 'tallo', 'actual' => 8, 'minimo' => 20, 'ubicacion' => 'Cámara fría 1'],
-        ['insumo' => 'Girasol', 'unidad' => 'tallo', 'actual' => 26, 'minimo' => 20, 'ubicacion' => 'Cámara fría 1'],
-        ['insumo' => 'Eucalipto', 'unidad' => 'rama', 'actual' => 60, 'minimo' => 15, 'ubicacion' => 'Cámara fría 2'],
-        ['insumo' => 'Canasta de mimbre', 'unidad' => 'und', 'actual' => 3, 'minimo' => 5, 'ubicacion' => 'Bodega'],
-        ['insumo' => 'Jarrón de vidrio', 'unidad' => 'und', 'actual' => 12, 'minimo' => 5, 'ubicacion' => 'Bodega'],
-    ];
-    $lotesPorVencer = [
-        ['codigo' => 'L-TGU01-FLR-ROS-ROJ-01', 'insumo' => 'Rosa roja', 'disponible' => 8, 'vence' => now()->addDays(2)->format('d/m/Y'), 'dias' => 2],
-        ['codigo' => 'L-TGU01-FLR-GIR-AMA-01', 'insumo' => 'Girasol', 'disponible' => 6, 'vence' => now()->addDays(3)->format('d/m/Y'), 'dias' => 3],
-    ];
+@push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('css/taller.css') }}" rel="stylesheet">
+@endpush
 
-    // Semáforo: rojo si está bajo el mínimo, amarillo si no pasa del 150 % del mínimo, verde en otro caso
-    $semaforo = function ($fila) {
-        if ($fila['actual'] < $fila['minimo']) {
-            return ['zf-chip-rojo', 'Bajo el mínimo'];
-        }
-        if ($fila['actual'] <= $fila['minimo'] * 1.5) {
-            return ['zf-chip-amarillo', 'Cerca del mínimo'];
-        }
-        return ['zf-chip-verde', 'Suficiente'];
-    };
+@section('content')
+<div class="tl-pagina">
 
-    $bajoMinimo = count(array_filter($existencias, fn ($f) => $f['actual'] < $f['minimo']));
-@endphp
-
-<div class="zf-titulo">
-    <div>
-        <h1>Inventario por sucursal</h1>
-        <p>Existencia actual de cada insumo contra su mínimo.</p>
+    {{-- Buscador y semáforo filtran la tabla sin volver a consultar la base --}}
+    <div class="tl-acciones">
+        <div class="d-flex flex-wrap gap-2">
+            <input type="search" id="filtroBuscar" class="form-control w-auto" placeholder="Buscar insumo" aria-label="Buscar insumo">
+            <select id="filtroSemaforo" class="form-select w-auto" aria-label="Estado del stock">
+                <option value="">Todos los estados</option>
+                <option value="bajo">Bajo el mínimo</option>
+                <option value="cerca">Cerca del mínimo</option>
+                <option value="suficiente">Suficiente</option>
+            </select>
+        </div>
+        <select id="filtroTienda" class="form-select w-auto" aria-label="Sucursal">
+            @foreach ($tiendas as $tienda)
+                <option value="{{ $tienda->id }}" @selected($tienda->id === $tiendaId)>{{ $tienda->nombre }} ({{ $tienda->codigo }})</option>
+            @endforeach
+        </select>
     </div>
-    <select class="form-select w-auto" aria-label="Sucursal">
-        <option>Tienda Tegucigalpa (TGU01)</option>
-        <option>Tienda San Pedro Sula (SPS01)</option>
-    </select>
-</div>
 
 <div class="row g-3 mb-3">
     <div class="col-6 col-lg-3">
-        <div class="zf-kpi"><small>Insumos en inventario</small><b>{{ count($existencias) }}</b></div>
+        <div class="tl-kpi zf-kpi"><small>Insumos en inventario</small><b class="zf-kpi-valor" id="kpiTotal">—</b></div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="zf-kpi"><small>Bajo el mínimo</small><b>{{ $bajoMinimo }}</b></div>
+        <div class="tl-kpi zf-kpi"><small>Bajo el mínimo</small><b class="zf-kpi-valor" id="kpiBajo">—</b></div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="zf-kpi"><small>Lotes por vencer (3 días)</small><b>{{ count($lotesPorVencer) }}</b></div>
+        <div class="tl-kpi zf-kpi"><small>Cerca del mínimo</small><b class="zf-kpi-valor" id="kpiCerca">—</b></div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="zf-kpi"><small>Sucursal</small><b>TGU01</b></div>
+        <div class="tl-kpi zf-kpi"><small>Lotes por vencer (3 días)</small><b class="zf-kpi-valor" id="kpiVencer">—</b></div>
     </div>
 </div>
 
@@ -63,13 +51,13 @@
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h2>Existencia actual</h2>
                 <span class="small d-flex flex-wrap gap-1">
-                    <span class="zf-chip zf-chip-rojo">Bajo el mínimo</span>
-                    <span class="zf-chip zf-chip-amarillo">Cerca del mínimo</span>
-                    <span class="zf-chip zf-chip-verde">Suficiente</span>
+                    <span class="tl-chip tl-chip-rojo">Bajo el mínimo</span>
+                    <span class="tl-chip tl-chip-amarillo">Cerca del mínimo</span>
+                    <span class="tl-chip tl-chip-verde">Suficiente</span>
                 </span>
             </div>
             <div class="table-responsive">
-                <table class="table align-middle">
+                <table class="table table-hover align-middle">
                     <thead>
                         <tr>
                             <th>Insumo</th>
@@ -77,19 +65,11 @@
                             <th class="text-end">Mínimo</th>
                             <th>Estado</th>
                             <th>Ubicación</th>
+                            <th class="text-end">Editar</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach ($existencias as $fila)
-                            @php [$clase, $texto] = $semaforo($fila); @endphp
-                            <tr>
-                                <td>{{ $fila['insumo'] }}</td>
-                                <td class="text-end">{{ $fila['actual'] }} {{ $fila['unidad'] }}</td>
-                                <td class="text-end">{{ $fila['minimo'] }}</td>
-                                <td><span class="zf-chip {{ $clase }}">{{ $texto }}</span></td>
-                                <td>{{ $fila['ubicacion'] }}</td>
-                            </tr>
-                        @endforeach
+                    <tbody id="tablaInventario" data-url="{{ route('api.admin.inventario.index') }}">
+                        <tr><td colspan="6" class="text-center py-4">Cargando…</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -101,22 +81,51 @@
             <div class="card-header">
                 <h2><i class="bi bi-exclamation-triangle"></i> Lotes por vencer</h2>
             </div>
-            <ul class="list-group list-group-flush">
-                @forelse ($lotesPorVencer as $lote)
-                    <li class="list-group-item bg-transparent">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <strong>{{ $lote['insumo'] }}</strong>
-                            <span class="zf-chip zf-chip-amarillo">{{ $lote['dias'] }} días</span>
-                        </div>
-                        <div class="small">
-                            {{ $lote['codigo'] }} · {{ $lote['disponible'] }} disponibles · vence {{ $lote['vence'] }}
-                        </div>
-                    </li>
-                @empty
-                    <li class="list-group-item bg-transparent">No hay lotes por vencer.</li>
-                @endforelse
+            <ul class="list-group list-group-flush" id="listaPorVencer">
+                <li class="list-group-item bg-transparent">Cargando…</li>
+            </ul>
+
+            {{-- Lotes ya vencidos con existencia: se pasan a merma con un botón --}}
+            <div class="card-header border-top">
+                <h2><i class="bi bi-trash3"></i> Lotes vencidos</h2>
+            </div>
+            <ul class="list-group list-group-flush" id="listaVencidos" data-merma="{{ route('api.admin.inventario.lotes.merma', ['lote' => 0]) }}">
+                <li class="list-group-item bg-transparent">Cargando…</li>
             </ul>
         </div>
     </div>
 </div>
+
+{{-- Modal: solo mínimo y ubicación; la existencia no se edita a mano --}}
+<div class="modal fade" id="modalInventario" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="formInventario" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="tituloModalInventario">Editar inventario</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3" id="existenciaModal"></p>
+                <div class="mb-3">
+                    <label class="form-label" for="inventarioMinimo">Existencia mínima</label>
+                    <input type="number" id="inventarioMinimo" name="stock_minimo" class="form-control" min="0" step="0.01" required>
+                </div>
+                <div>
+                    <label class="form-label" for="inventarioUbicacion">Ubicación</label>
+                    <input type="text" id="inventarioUbicacion" name="ubicacion" class="form-control" maxlength="60">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-suave" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/taller/utilidades.js') }}"></script>
+    <script src="{{ asset('js/taller/inventario.js') }}"></script>
+@endpush

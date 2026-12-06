@@ -12,7 +12,16 @@ class Tamano extends Model
         'nombre',
         'orden',
         'descripcion',
+        'activo',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'activo' => 'boolean',
+            'orden' => 'integer',
+        ];
+    }
 
     public function variantes()
     {

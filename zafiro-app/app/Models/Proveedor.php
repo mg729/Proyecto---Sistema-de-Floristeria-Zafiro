@@ -10,13 +10,18 @@ class Proveedor extends Model
 
     protected $fillable = [
         'nombre',
-            'rtn',
-            'contacto',
-          'telefono',
-           'correo',
-            'direccion',
-           'activo',
-
-
+        'rtn',
+        'contacto',
+        'telefono',
+        'correo',
+        'direccion',
+        'activo',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'activo' => 'boolean',
+        ];
+    }
 }

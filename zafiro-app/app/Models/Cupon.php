@@ -51,6 +51,16 @@ class Cupon extends Model
             ->where('fecha_inicio', '<=', now())
             ->where('fecha_fin', '>=', now());
     }
+    public function scopeEstado(Builder $query, string $estado): Builder
+    {
+        return match ($estado) {
+            'vigente' => $query->vigentes(),
+            'programado' => $query->where('activo', true)->where('fecha_inicio', '>', now()),
+            'vencido' => $query->where('activo', true)->where('fecha_fin', '<', now()),
+            'inactivo' => $query->where('activo', false),
+            default => $query,
+        };
+    }
     public function tienda(): BelongsTo
     {
         return $this->belongsTo(Tienda::class, 'tienda_id');

@@ -26,4 +26,9 @@ class Cliente extends Model
     {
         return $this->hasMany(Direccion::class, 'cliente_id');
     }
+
+    public function pedidos(): HasMany
+    {
+        return $this->hasMany(Pedido::class, 'cliente_id');
+    }
 }
