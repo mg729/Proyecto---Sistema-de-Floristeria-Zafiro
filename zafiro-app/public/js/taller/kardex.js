@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tienda_id: document.getElementById('filtroTienda'),
         insumo_id: document.getElementById('filtroInsumo'),
         tipo: document.getElementById('filtroTipo'),
+        buscar: document.getElementById('filtroBuscar'),
     };
     const anterior = document.getElementById('btnAnterior');
     const siguiente = document.getElementById('btnSiguiente');
@@ -23,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function cargar() {
         const parametros = new URLSearchParams({ page: pagina });
         Object.entries(filtros).forEach(([nombre, campo]) => {
-            if (campo.value) parametros.set(nombre, campo.value);
+            if (campo.value.trim()) parametros.set(nombre, campo.value.trim());
         });
 
         try {
@@ -61,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Al cambiar un filtro se vuelve a la página 1
     Object.values(filtros).forEach((campo) => campo.addEventListener('change', () => { pagina = 1; cargar(); }));
+    filtros.buscar.addEventListener('input', Zafiro.esperar(() => { pagina = 1; cargar(); }));
     anterior.addEventListener('click', () => { pagina -= 1; cargar(); });
     siguiente.addEventListener('click', () => { pagina += 1; cargar(); });
     cargar();

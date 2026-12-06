@@ -14,6 +14,7 @@
 
     <div class="tl-acciones">
         <div class="d-flex flex-wrap gap-2">
+            <input type="search" id="filtroBuscar" class="form-control w-auto" placeholder="Buscar # de compra, factura, proveedor o insumo" aria-label="Buscar # de compra, factura, proveedor o insumo">
             <select id="filtroTienda" class="form-select w-auto" aria-label="Sucursal">
                 <option value="">Todas las sucursales</option>
                 @foreach ($tiendas as $tienda)

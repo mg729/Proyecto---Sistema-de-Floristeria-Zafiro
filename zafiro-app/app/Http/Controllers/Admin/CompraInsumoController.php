@@ -35,6 +35,19 @@ class CompraInsumoController extends Controller
         $compras = CompraInsumo::with(['tienda', 'proveedor', 'detalles.insumo.unidadMedida'])
             ->when($request->filled('tienda_id'), fn ($q) => $q->where('tienda_id', $request->integer('tienda_id')))
             ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->input('estado')))
+            // Buscar por # de compra, n.º de factura, proveedor o insumo comprado
+            ->when($request->filled('buscar'), function ($q) use ($request) {
+                $texto = trim($request->input('buscar'));
+                $buscar = '%' . $texto . '%';
+                $q->where(function ($q) use ($texto, $buscar) {
+                    $q->where('numero_documento', 'like', $buscar)
+                        ->orWhereHas('proveedor', fn ($p) => $p->where('nombre', 'like', $buscar))
+                        ->orWhereHas('detalles.insumo', fn ($i) => $i->where('nombre', 'like', $buscar)->orWhere('sku', 'like', $buscar));
+                    if (ctype_digit(ltrim($texto, '#'))) {
+                        $q->orWhere('id', (int) ltrim($texto, '#'));
+                    }
+                });
+            })
             ->latest('id')
             ->take(50)
             ->get();

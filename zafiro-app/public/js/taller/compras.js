@@ -5,6 +5,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const tabla = document.getElementById('tablaCompras');
     const filtroTienda = document.getElementById('filtroTienda');
+    const filtroBuscar = document.getElementById('filtroBuscar');
     const filtroEstado = document.getElementById('filtroEstado');
     const form = document.getElementById('formCompra');
     const lineas = document.getElementById('lineas');
@@ -18,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const parametros = new URLSearchParams();
         if (filtroTienda.value) parametros.set('tienda_id', filtroTienda.value);
         if (filtroEstado.value) parametros.set('estado', filtroEstado.value);
+        if (filtroBuscar.value.trim()) parametros.set('buscar', filtroBuscar.value.trim());
 
         try {
             const respuesta = await Zafiro.enviarJson(`${tabla.dataset.url}?${parametros}`);
@@ -158,6 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    filtroBuscar.addEventListener('input', Zafiro.esperar(cargar));   // espera a que deje de escribir
     filtroTienda.addEventListener('change', cargar);
     filtroEstado.addEventListener('change', cargar);
     cargar();
