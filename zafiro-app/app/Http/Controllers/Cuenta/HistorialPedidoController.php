@@ -95,12 +95,16 @@ class HistorialPedidoController extends Controller
             'tienda:id,nombre',
             'entrega.turno',
             'factura:id,pedido_id,estado',
+            'pagos.metodoPago:id,nombre,slug',
             'historial' => fn ($q) => $q->orderBy('created_at')->orderBy('id'),
             ...$this->relacionesDeArticulos(),
         ]);
 
         $estados = $this->estados();
         $entrega = $pedido->entrega;
+        $pago = $pedido->pagos->whereIn('estado', ['aprobado', 'pendiente'])->sortByDesc('id')->first();
+        $efectivoPendiente = $pago?->estado === 'pendiente' && $pago->metodoPago?->slug === 'efectivo';
+        $listo = $estados[$pedido->estado_pedido_id]->slug === 'listo_para_entregar';
 
         return response()->json([
             'codigo' => $pedido->codigo,
@@ -138,6 +142,13 @@ class HistorialPedidoController extends Controller
             ] : null,
             'linea' => $this->lineaDeTiempo($pedido, $estados),
             'factura_url' => $pedido->factura?->estado === 'emitida' ? route('facturas.mostrar', $pedido->factura) : null,
+            'pago' => $pago ? [
+                'metodo' => $pago->metodoPago?->nombre ?? 'Pago',
+                'detalle' => $pago->tarjeta_ultimos4 ? trim(($pago->tarjeta_marca ?? 'Tarjeta') . ' •••• ' . $pago->tarjeta_ultimos4) : null,
+                'estado' => $efectivoPendiente ? 'Se cobra al entregar' : ($pago->estado === 'aprobado' ? 'Aprobado' : 'Pendiente'),
+            ] : null,
+            'pago_url' => $listo && ! $efectivoPendiente ? route('pedido.confirmacion', $pedido) : null,
+            'cambiar_pago_url' => $listo && $efectivoPendiente ? route('pedido.confirmacion', $pedido) : null,
         ]);
     }
 

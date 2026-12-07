@@ -40,9 +40,9 @@
                 $activo = fn (string $patron) => request()->routeIs($patron) ? 'active' : '';
                 @endphp
                 <div class="nav flex-column gap-1">
-                    <a class="nav-link {{ $activo('panel.dashboard') }}" href="{{ route('panel.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
-
                         @if ($rolNav === 'admin')
+                            <a class="nav-link {{ $activo('panel.dashboard') }}" href="{{ route('panel.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
+
                             <p class="small text-white-50 text-uppercase mt-3 mb-1">Catálogo</p>
                             <a class="nav-link {{ $activo('admin.ocasiones.*') }}" href="{{ route('admin.ocasiones.index') }}"><i class="bi bi-calendar-heart"></i><span>Ocasiones</span></a>
                             <a class="nav-link {{ $activo('admin.formatos-arreglo.*') }}" href="{{ route('admin.formatos-arreglo.index') }}"><i class="bi bi-box-seam"></i><span>Formatos</span></a>

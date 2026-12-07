@@ -87,7 +87,7 @@ Route::get('/inicio/categorias', [InicioController::class, 'categorias'])->name(
 Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalogo');
 
 // I2 - Panel del administrador
-Route::get('/panel', [PanelController::class, 'index'])->name('panel.dashboard');
+Route::get('/panel', [PanelController::class, 'index'])->middleware(['auth', 'rol:admin'])->name('panel.dashboard');
 
 // I2 - Catálogos administrables
 Route::middleware(['auth', 'rol:admin'])->prefix('admin')->name('admin.')->group(function () {
