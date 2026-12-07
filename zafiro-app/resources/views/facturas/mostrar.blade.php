@@ -3,6 +3,7 @@
     $rangoDesde = $prefijo . str_pad($cai->rango_inicial, 8, '0', STR_PAD_LEFT);
     $rangoHasta = $prefijo . str_pad($cai->rango_final, 8, '0', STR_PAD_LEFT);
     $lempiras = fn ($monto) => 'L ' . number_format($monto, 2);
+    $volver = auth()->user()?->cliente ? route('cuenta.pedidos') : route('facturas.index');
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -18,7 +19,7 @@
 </head>
 <body class="{{ $tirilla ? 'fac-tirilla' : '' }}">
     <nav class="fac-barra">
-        <button type="button" onclick="history.back()">← Volver</button>
+        <a href="{{ $volver }}">← Volver</a>
         <div>
             @if ($tirilla)
                 <a href="{{ route('facturas.mostrar', $factura) }}">Ver tamaño carta</a>

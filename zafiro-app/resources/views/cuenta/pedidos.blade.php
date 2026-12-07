@@ -66,6 +66,9 @@
         <div id="detalle-pedido"></div>
 
         <x-slot:pie>
+            <a class="prf-btn text-decoration-none d-none" id="btn-pagar" href="#">
+                <i class="bi bi-credit-card"></i> Pagar pedido
+            </a>
             <a class="prf-btn-secundario text-decoration-none d-none" id="btn-factura" href="#" target="_blank" rel="noopener">
                 <i class="bi bi-receipt"></i> Ver factura
             </a>
