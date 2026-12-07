@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tituloModal = document.getElementById('modalPedidoTitulo');
     const detalle = document.getElementById('detalle-pedido');
     const botonFactura = document.getElementById('btn-factura');
+    const botonPagar = document.getElementById('btn-pagar');
 
     const dinero = new Intl.NumberFormat('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const iconos = { hecho: 'check-lg', actual: 'flower1', pendiente: '', cancelado: 'x-lg' };
@@ -204,6 +205,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${etiquetaEstado(pedido.estado)}
             </div>
             ${pedido.motivo_cancelacion ? `<div class="pdc-aviso"><i class="bi bi-info-circle"></i> ${escapar(pedido.motivo_cancelacion)}</div>` : ''}
+            ${pedido.pago_url ? '<div class="pdc-aviso"><i class="bi bi-bag-check"></i> Tu pedido ya está listo. Págalo para que podamos entregártelo.</div>' : ''}
+            ${pedido.cambiar_pago_url ? '<div class="pdc-aviso"><i class="bi bi-cash-coin"></i> Pagarás en efectivo al recibir tu pedido. Si prefieres, puedes cambiar el método de pago.</div>' : ''}
             <div class="row g-4">
                 <div class="col-md-5">
                     <h3 class="h6 fw-bold mb-3">Seguimiento</h3>
@@ -222,18 +225,35 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="pdc-fila"><span>ISV 15%</span><span>${lempiras(t.isv)}</span></div>
                         <div class="pdc-fila pdc-fila--total"><span>Total</span><span>${lempiras(t.total)}</span></div>
                     </div>
+                    ${pedido.pago ? `
+                    <div class="pdc-bloque">
+                        <h3><i class="bi bi-credit-card"></i> Pago</h3>
+                        <div class="pdc-fila">
+                            <span>${escapar(pedido.pago.metodo)}${pedido.pago.detalle ? ` · ${escapar(pedido.pago.detalle)}` : ''}</span>
+                            <span>${escapar(pedido.pago.estado)}</span>
+                        </div>
+                    </div>` : ''}
                     ${pedido.notas ? `<p class="small text-muted mb-0"><i class="bi bi-chat-heart"></i> ${escapar(pedido.notas)}</p>` : ''}
                 </div>
             </div>`;
 
         botonFactura.classList.toggle('d-none', !pedido.factura_url);
         if (pedido.factura_url) botonFactura.href = pedido.factura_url;
+        const urlPago = pedido.pago_url || pedido.cambiar_pago_url;
+        botonPagar.classList.toggle('d-none', !urlPago);
+        if (urlPago) {
+            botonPagar.href = urlPago;
+            botonPagar.innerHTML = pedido.pago_url
+                ? '<i class="bi bi-credit-card"></i> Pagar pedido'
+                : '<i class="bi bi-arrow-left-right"></i> Cambiar método de pago';
+        }
     }
 
     async function abrir(boton) {
         tituloModal.textContent = `Pedido ${boton.dataset.codigo}`;
         detalle.innerHTML = '<p class="text-muted mb-0">Cargando seguimiento...</p>';
         botonFactura.classList.add('d-none');
+        botonPagar.classList.add('d-none');
         modal.show();
 
         try {

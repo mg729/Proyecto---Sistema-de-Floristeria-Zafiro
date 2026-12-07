@@ -18,6 +18,11 @@
             $usuarioAutenticado = auth()->user();
             $rolActivo = $usuarioAutenticado?->empleado?->rol?->slug ?? ($usuarioAutenticado ? 'cliente' : 'invitado');
             $esPersonalTienda = in_array($rolActivo, ['admin', 'administrador', 'florista', 'repartidor'], true);
+            $rutaPanel = match ($rolActivo) {
+                'florista' => 'taller.tablero',
+                'repartidor' => 'repartidor.panel',
+                default => 'panel.dashboard',
+            };
         @endphp
 
         <nav class="navbar navbar-expand-lg zf-navbar sticky-top">
@@ -46,7 +51,7 @@
                             @endif
                         @else
                             @if ($esPersonalTienda)
-                                <li class="nav-item"><a class="nav-link" href="{{ route('panel.dashboard') }}">Panel</a></li>
+                                <li class="nav-item"><a class="nav-link" href="{{ route($rutaPanel) }}">Panel</a></li>
                             @endif
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
